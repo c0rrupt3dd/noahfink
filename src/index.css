@@ -11,12 +11,12 @@
   --text: rgba(232, 228, 220, 0.9);
   --screen-height: 100vh;
   --screen-height: 100lvh;
-  --dome-width: 190%;
-  --dome-height: 72%;
-  --dome-white: 14%;
-  --dome-mid: 26%;
-  --dome-navy: 38%;
-  --dome-fade: 52%;
+  --dome-width: 210%;
+  --dome-height: 100%;
+  --dome-white: 16%;
+  --dome-mid: 30%;
+  --dome-navy: 46%;
+  --dome-fade: 78%;
   --font-manrope: "Manrope", system-ui, sans-serif;
 }
 
@@ -91,11 +91,11 @@ body {
 }
 
 .navy-glow {
-  position: fixed;
+  position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 62%;
+  bottom: -42%;
+  height: 185%;
   pointer-events: none;
   z-index: 1;
   opacity: 0;
@@ -108,9 +108,10 @@ body {
   bottom: 0;
   width: var(--dome-width);
   height: var(--dome-height);
+  transform: translateX(-50%);
   transform-origin: 50% 100%;
   background: radial-gradient(
-    150% 125% at 50% 100%,
+    165% 145% at 50% 100%,
     #ffffff 0%,
     #ffffff var(--dome-white),
     #7eb5ff var(--dome-mid),
@@ -119,7 +120,7 @@ body {
   );
   filter: blur(22px);
   mix-blend-mode: screen;
-  will-change: transform, filter, opacity;
+  will-change: filter, opacity;
 }
 
 .name-reveal {
@@ -159,5 +160,5 @@ body {
   z-index: 0;
   width: 100%;
   min-height: calc(var(--screen-height) * 1.35);
-  background: var(--void);
+  background: transparent;
 }
