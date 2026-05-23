@@ -159,6 +159,6 @@ body {
   position: relative;
   z-index: 0;
   width: 100%;
-  min-height: var(--screen-height);
+  min-height: calc(var(--screen-height) * 1.35);
   background: var(--void);
 }
