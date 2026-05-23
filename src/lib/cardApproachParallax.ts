@@ -8,7 +8,7 @@ export interface CardApproachParallaxTargets {
   viewport: HTMLElement;
 }
 
-const CARD_PARALLAX_LEAD = 0.34;
+const CARD_PARALLAX_LEAD = 0.62;
 
 export function createCardApproachParallax(targets: CardApproachParallaxTargets) {
   const getLead = () => window.innerHeight * CARD_PARALLAX_LEAD;
@@ -27,7 +27,7 @@ export function createCardApproachParallax(targets: CardApproachParallaxTargets)
 
   timeline.to(targets.viewport, {
     y: 0,
-    ease: "power2.out",
+    ease: "power3.out",
   });
 
   return () => {
