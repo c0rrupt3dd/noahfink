@@ -32,7 +32,6 @@ export function IntroScene() {
       <NavyGlow ref={navyGlowRef} />
       <NameReveal nameRef={nameRef} />
       <div className="grain" aria-hidden />
-      <div className="safari-bottom-fill" aria-hidden />
     </div>
   );
 }

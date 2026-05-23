@@ -9,10 +9,10 @@
 :root {
   --void: #000000;
   --text: rgba(232, 228, 220, 0.9);
-  --app-height: 100dvh;
-  --safari-bottom: #2f68c4;
+  --screen-height: 100vh;
+  --screen-height: 100lvh;
   --dome-width: 190%;
-  --dome-height: 82dvh;
+  --dome-height: 82lvh;
   --dome-white: 14%;
   --dome-mid: 26%;
   --dome-navy: 38%;
@@ -22,10 +22,8 @@
 
 html {
   width: 100%;
-  min-height: 100%;
-  min-height: 100dvh;
-  min-height: -webkit-fill-available;
-  height: var(--app-height);
+  height: var(--screen-height);
+  min-height: var(--screen-height);
   overflow: hidden;
   overscroll-behavior: none;
   background: var(--void);
@@ -35,10 +33,17 @@ html {
 }
 
 body,
-#root {
+#root,
+.intro,
+.navy-glow,
+.name-reveal {
   width: 100%;
-  min-height: var(--app-height);
-  height: var(--app-height);
+  height: var(--screen-height);
+  min-height: var(--screen-height);
+}
+
+body,
+#root {
   overflow: hidden;
   overscroll-behavior: none;
   background: var(--void);
@@ -46,16 +51,15 @@ body,
 
 body {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
   touch-action: none;
 }
 
 .intro {
   position: fixed;
-  inset: 0;
-  width: 100%;
-  min-height: var(--app-height);
-  height: var(--app-height);
+  top: 0;
+  left: 0;
   background: var(--void);
   overflow: hidden;
 }
@@ -92,14 +96,12 @@ body {
 
 .navy-glow {
   position: fixed;
-  left: 0;
-  right: 0;
   top: 0;
-  bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
-  min-height: var(--app-height);
+  left: 0;
   pointer-events: none;
   z-index: 1;
   opacity: 0;
+  overflow: hidden;
   -webkit-mask-image: linear-gradient(to top, #000 0%, #000 48%, transparent 68%);
   mask-image: linear-gradient(to top, #000 0%, #000 48%, transparent 68%);
 }
@@ -107,7 +109,7 @@ body {
 .navy-glow__blob {
   position: absolute;
   left: 50%;
-  bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+  bottom: 0;
   width: var(--dome-width);
   height: var(--dome-height);
   transform: translate(-50%, 38%);
@@ -127,7 +129,8 @@ body {
 
 .name-reveal {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
   z-index: 10;
   display: flex;
   align-items: center;
@@ -151,26 +154,5 @@ body {
 @media (min-width: 768px) {
   .name-reveal__title {
     font-size: clamp(4rem, 10vw, 7.5rem);
-  }
-}
-
-.safari-bottom-fill {
-  display: none;
-  position: fixed;
-  bottom: -8px;
-  left: 0;
-  width: 100%;
-  min-height: 12px;
-  z-index: 5;
-  background-color: var(--safari-bottom);
-  pointer-events: none;
-}
-
-@supports (-webkit-text-size-adjust: none) and (font: -apple-system-body) and
-  (-webkit-touch-callout: none) {
-  @media (width < 768px) {
-    .safari-bottom-fill {
-      display: block;
-    }
   }
 }
