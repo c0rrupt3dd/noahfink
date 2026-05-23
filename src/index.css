@@ -159,7 +159,7 @@ body {
   width: 100%;
   height: var(--screen-height);
   min-height: var(--screen-height);
-  margin-top: 10vh;
+  margin-top: 7vh;
   background: var(--void);
   overflow: hidden;
 }
@@ -185,7 +185,7 @@ body {
   height: 100%;
   display: flex;
   align-items: center;
-  padding: 6vh 1.25rem 0;
+  padding: 0 1.25rem;
 }
 
 .horizontal-scroll__card {
