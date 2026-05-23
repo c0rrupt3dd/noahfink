@@ -3,23 +3,18 @@ import type { RefObject } from "react";
 const cards = [
   {
     title: "Lorem ipsum",
-    body: "Dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    subtitle: "Dolor sit amet",
+    text: "Consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
   },
   {
     title: "Ut enim ad minim",
-    body: "Quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit.",
+    subtitle: "Quis nostrud exercitation",
+    text: "Ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit.",
   },
   {
     title: "Excepteur sint",
-    body: "Occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
-  },
-  {
-    title: "Vestibulum ante",
-    body: "Ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Donec velit neque, auctor sit amet aliquam vel.",
-  },
-  {
-    title: "Pellentesque in",
-    body: "Turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris.",
+    subtitle: "Occaecat cupidatat",
+    text: "Non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
   },
 ];
 
@@ -40,7 +35,8 @@ export function HorizontalCards({
             <div className="horizontal-scroll__slide" key={card.title}>
               <article className="horizontal-scroll__card">
                 <h2 className="horizontal-scroll__card-title">{card.title}</h2>
-                <p className="horizontal-scroll__card-body">{card.body}</p>
+                <p className="horizontal-scroll__card-subtitle">{card.subtitle}</p>
+                <p className="horizontal-scroll__card-text">{card.text}</p>
               </article>
             </div>
           ))}
