@@ -6,7 +6,7 @@ export interface ScrollRevealTargets {
   navyGlow: HTMLElement;
 }
 
-const GRADIENT_HEIGHT_START = "45%";
+const GRADIENT_HEIGHT_START = "38%";
 const GRADIENT_HEIGHT_END = "100%";
 
 export function createScrollReveal(targets: ScrollRevealTargets) {

@@ -12,12 +12,11 @@
   --screen-height: 100vh;
   --screen-height: 100lvh;
   --dome-width: 190%;
-  --dome-height: 130%;
-  --dome-origin-y: 78%;
-  --dome-white: 8%;
-  --dome-mid: 18%;
-  --dome-navy: 28%;
-  --dome-fade: 44%;
+  --dome-height: 125%;
+  --dome-white: 14%;
+  --dome-mid: 26%;
+  --dome-navy: 38%;
+  --dome-fade: 56%;
   --font-manrope: "Manrope", system-ui, sans-serif;
 }
 
@@ -97,7 +96,7 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 45%;
+  height: 38%;
   pointer-events: none;
   z-index: 1;
   opacity: 0;
@@ -113,8 +112,8 @@ body {
   height: var(--dome-height);
   transform-origin: 50% 100%;
   background: radial-gradient(
-    160% 100% at 50% var(--dome-origin-y),
-    #ffffff 0%,
+    150% 125% at 50% 100%,
+    #000000 0%,
     #ffffff var(--dome-white),
     #7eb5ff var(--dome-mid),
     #3168c8 var(--dome-navy),
@@ -163,6 +162,7 @@ body {
   width: 100%;
   height: var(--screen-height);
   min-height: var(--screen-height);
+  margin-top: 10vh;
   background: var(--void);
   overflow: hidden;
 }
