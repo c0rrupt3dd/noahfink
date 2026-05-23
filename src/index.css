@@ -11,7 +11,7 @@
   --text: rgba(232, 228, 220, 0.9);
   --screen-height: 100vh;
   --screen-height: 100lvh;
-  --glow-height: 32vh;
+  --glow-height: 38vh;
   --font-manrope: "Manrope", system-ui, sans-serif;
 }
 
@@ -106,15 +106,20 @@ body {
   height: var(--glow-height);
   background: linear-gradient(
     to top,
-    #3168c8 0%,
-    #3168c8 25%,
-    #ffffff 25%,
-    #ffffff 50%,
-    #3168c8 50%,
-    #3168c8 75%,
+    #2a5cb8 0%,
+    #3168c8 8%,
+    #5a8fd8 18%,
+    #a8c8f0 28%,
+    #ffffff 38%,
+    #ffffff 52%,
+    #a8c8f0 62%,
+    #5a8fd8 72%,
+    #3168c8 84%,
+    #2a5cb8 90%,
+    rgba(42, 92, 184, 0.45) 96%,
     transparent 100%
   );
-  filter: blur(10px);
+  filter: blur(28px);
   mix-blend-mode: screen;
   will-change: transform, filter, opacity;
 }
