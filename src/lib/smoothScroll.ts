@@ -30,9 +30,11 @@ export function initSmoothScroll() {
       document.documentElement.scrollHeight - window.innerHeight,
     );
     target = gsap.utils.clamp(0, maxScroll, target);
+    current = gsap.utils.clamp(0, maxScroll, current);
   };
 
   const setTarget = (next: number) => {
+    measure();
     target = gsap.utils.clamp(0, maxScroll, next);
   };
 
@@ -42,6 +44,7 @@ export function initSmoothScroll() {
   };
 
   const onScroll = () => {
+    measure();
     if (Math.abs(window.scrollY - current) > 2) {
       target = window.scrollY;
       current = window.scrollY;
@@ -49,6 +52,8 @@ export function initSmoothScroll() {
   };
 
   const tick = (_time: number, deltaTime: number) => {
+    measure();
+
     const step = 1 - Math.exp(-SMOOTHNESS * deltaTime);
     const delta = target - current;
 
@@ -67,12 +72,14 @@ export function initSmoothScroll() {
   };
 
   measure();
+  ScrollTrigger.addEventListener("refresh", measure);
   window.addEventListener("wheel", onWheel, { passive: false });
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", measure);
   gsap.ticker.add(tick);
 
   return () => {
+    ScrollTrigger.removeEventListener("refresh", measure);
     window.removeEventListener("wheel", onWheel);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", measure);
