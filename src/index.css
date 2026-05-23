@@ -154,28 +154,27 @@ body {
 }
 
 .horizontal-scroll {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 5;
+  position: relative;
+  z-index: 3;
   width: 100%;
-  height: 100%;
-  background: transparent;
+  height: var(--screen-height);
+  min-height: var(--screen-height);
+  margin-top: 10vh;
+  background: var(--void);
   overflow: hidden;
-  pointer-events: none;
 }
 
 .horizontal-scroll__viewport {
   width: 100%;
   height: 100%;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  will-change: transform;
 }
 
 .horizontal-scroll__track {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   height: 100%;
   will-change: transform;
 }
@@ -185,21 +184,20 @@ body {
   width: 100vw;
   height: 100%;
   display: flex;
-  align-items: flex-end;
-  padding: 0 1.25rem 1.25rem;
+  align-items: center;
+  padding: 6vh 1.25rem 0;
 }
 
 .horizontal-scroll__card {
   width: 100%;
-  height: min(22vh, 14rem);
-  padding: clamp(1.25rem, 3vw, 1.75rem);
+  height: min(68vh, 34rem);
+  padding: clamp(1.5rem, 4vw, 2.25rem);
   border-radius: 1.25rem;
   background: #808080;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   gap: 0.75rem;
-  pointer-events: auto;
 }
 
 .horizontal-scroll__card-title {
