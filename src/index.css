@@ -17,10 +17,6 @@
   --dome-mid: 26%;
   --dome-navy: 38%;
   --dome-fade: 52%;
-  --cinema-white: 14%;
-  --cinema-mid: 26%;
-  --cinema-navy: 38%;
-  --cinema-fade: 52%;
   --font-manrope: "Manrope", system-ui, sans-serif;
 }
 
@@ -48,13 +44,21 @@ body {
   touch-action: pan-y;
 }
 
+.atmosphere {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+
 .hero {
   position: relative;
   z-index: 2;
   width: 100%;
   height: var(--screen-height);
   min-height: var(--screen-height);
-  background: var(--void);
+  background: transparent;
   overflow: visible;
 }
 
@@ -161,11 +165,11 @@ body {
 
 .section-cinema {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   width: 100%;
   height: var(--screen-height);
   min-height: var(--screen-height);
-  background: var(--void);
+  background: transparent;
   overflow: hidden;
 }
 
@@ -175,37 +179,6 @@ body {
   height: 100%;
 }
 
-.cinema-horizon {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 24%;
-  height: 56%;
-  pointer-events: none;
-  z-index: 1;
-  opacity: 0;
-}
-
-.cinema-horizon__glow {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 190%;
-  height: 72%;
-  transform-origin: 50% 100%;
-  background: radial-gradient(
-    150% 125% at 50% 100%,
-    #ffffff 0%,
-    #ffffff var(--cinema-white),
-    #7eb5ff var(--cinema-mid),
-    #3168c8 var(--cinema-navy),
-    #000000 var(--cinema-fade)
-  );
-  filter: blur(22px);
-  mix-blend-mode: screen;
-  will-change: transform, filter, opacity;
-}
-
 .cinema-fragments {
   position: absolute;
   inset: 0;
@@ -213,10 +186,21 @@ body {
   pointer-events: none;
 }
 
-.cinema-fragment {
+.cinema-fragments__line {
   position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 44%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.25rem, 4vw, 2.75rem);
+  padding: 0 1.5rem;
+}
+
+.cinema-fragment {
   font-family: var(--font-manrope);
-  font-size: clamp(0.95rem, 2.2vw, 1.25rem);
+  font-size: clamp(0.95rem, 2.2vw, 1.2rem);
   font-weight: 400;
   letter-spacing: 0.14em;
   text-transform: lowercase;
@@ -225,26 +209,12 @@ body {
   will-change: transform, opacity, filter;
 }
 
-.cinema-fragment--1 {
-  top: 34%;
-  left: 16%;
-}
-
-.cinema-fragment--2 {
-  top: 28%;
-  right: 14%;
-}
-
-.cinema-fragment--3 {
-  bottom: 36%;
-  left: 22%;
-}
-
 .cinema-fragment--trace {
-  top: 44%;
+  position: absolute;
   left: 50%;
-  font-size: clamp(1.1rem, 2.8vw, 1.5rem);
-  letter-spacing: 0.18em;
+  bottom: 38%;
+  font-size: clamp(1.05rem, 2.6vw, 1.4rem);
+  letter-spacing: 0.16em;
   color: rgba(232, 228, 220, 0.92);
 }
 
