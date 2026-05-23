@@ -8,10 +8,20 @@ export interface HorizontalScrollTargets {
   track: HTMLElement;
 }
 
-const SETTLE_RATIO = 0.12;
+const SETTLE_RATIO = 0.08;
+
+function getSlideCount(track: HTMLElement) {
+  return track.children.length;
+}
 
 function getHorizontalDistance(track: HTMLElement) {
-  return Math.max(0, track.scrollWidth - window.innerWidth);
+  const slideCount = getSlideCount(track);
+
+  if (slideCount <= 1) {
+    return 0;
+  }
+
+  return (slideCount - 1) * window.innerWidth;
 }
 
 function getSettleDistance() {
