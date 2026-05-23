@@ -4,6 +4,7 @@ import {
   createScrollParallax,
   refreshScrollParallax,
 } from "../lib/scrollParallax";
+import { initSmoothScroll, refreshSmoothScroll } from "../lib/smoothScroll";
 import { NameReveal } from "./NameReveal";
 import { NavyGlow } from "./NavyGlow";
 
@@ -33,6 +34,8 @@ export function IntroScene() {
       return;
     }
 
+    const cleanupSmoother = initSmoothScroll();
+
     const introTimeline = createIntroTimeline({
       nameLayer: nameStage,
       navyGlow,
@@ -49,12 +52,14 @@ export function IntroScene() {
     });
 
     requestAnimationFrame(() => {
+      refreshSmoothScroll();
       refreshScrollParallax();
     });
 
     return () => {
       introTimeline.kill();
       cleanupScroll();
+      cleanupSmoother();
     };
   }, []);
 
