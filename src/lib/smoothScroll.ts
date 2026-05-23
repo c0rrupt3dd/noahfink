@@ -3,7 +3,21 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const EASE = 0.1;
+const SMOOTHNESS = 3.4;
+const WHEEL_GAIN = 0.78;
+const SNAP = 0.06;
+
+function normalizeWheelDelta(event: WheelEvent) {
+  let delta = event.deltaY;
+
+  if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) {
+    delta *= 16;
+  } else if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) {
+    delta *= window.innerHeight;
+  }
+
+  return delta * WHEEL_GAIN;
+}
 
 export function initSmoothScroll() {
   let target = window.scrollY;
@@ -24,19 +38,21 @@ export function initSmoothScroll() {
 
   const onWheel = (event: WheelEvent) => {
     event.preventDefault();
-    setTarget(target + event.deltaY);
+    setTarget(target + normalizeWheelDelta(event));
   };
 
   const onScroll = () => {
-    if (Math.abs(window.scrollY - current) > 1.5) {
+    if (Math.abs(window.scrollY - current) > 2) {
       target = window.scrollY;
       current = window.scrollY;
     }
   };
 
-  const tick = () => {
+  const tick = (_time: number, deltaTime: number) => {
+    const step = 1 - Math.exp(-SMOOTHNESS * deltaTime);
     const delta = target - current;
-    if (Math.abs(delta) < 0.15) {
+
+    if (Math.abs(delta) < SNAP) {
       if (current !== target) {
         current = target;
         window.scrollTo(0, current);
@@ -45,7 +61,7 @@ export function initSmoothScroll() {
       return;
     }
 
-    current += delta * EASE;
+    current += delta * step;
     window.scrollTo(0, current);
     ScrollTrigger.update();
   };
