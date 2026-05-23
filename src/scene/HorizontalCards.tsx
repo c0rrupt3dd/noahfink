@@ -2,21 +2,21 @@ import type { RefObject } from "react";
 
 const cards = [
   {
-    title: "Lorem ipsum",
-    year: "2010-2012",
-    subtitle: "Dolor sit amet",
+    title: "Justinus-Kerner-Gymnasium Weinsberg",
+    year: "2020-2024",
+    subtitle: "Weinsberg",
     text: "Consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
   },
   {
-    title: "Ut enim ad minim",
-    year: "2014-2016",
-    subtitle: "Quis nostrud exercitation",
+    title: "Kaufmännische Schule Öhringen",
+    year: "2024-2026",
+    subtitle: "Commercial School, Öhringen",
     text: "Ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit.",
   },
   {
-    title: "Excepteur sint",
-    year: "2018-2020",
-    subtitle: "Occaecat cupidatat",
+    title: "Rossall School",
+    year: "2026-2028",
+    subtitle: "Fleetwood",
     text: "Non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
   },
 ];
