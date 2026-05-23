@@ -208,7 +208,7 @@ body {
 
 .horizontal-scroll__card {
   width: 100%;
-  height: min(68vh, 34rem);
+  height: min(74vh, 38rem);
   padding: clamp(1.5rem, 4vw, 2.25rem);
   border-radius: 1.25rem;
   background: #808080;
