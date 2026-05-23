@@ -12,15 +12,14 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   gsap.set(targets.navyBlob, {
     xPercent: -50,
     scale: 0.98,
-    filter: "blur(34px)",
+    filter: "blur(28px)",
   });
   gsap.set(document.documentElement, {
-    "--dome-base": "15%",
-    "--dome-white": "10%",
-    "--dome-mid": "17%",
-    "--dome-navy-start": "25%",
-    "--dome-navy-end": "35%",
-    "--dome-fade": "44%",
+    "--dome-blue-bottom": "9%",
+    "--dome-white-start": "15%",
+    "--dome-white-end": "20%",
+    "--dome-blue-top": "27%",
+    "--dome-fade": "38%",
   });
 
   const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
@@ -44,8 +43,8 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     targets.navyBlob,
     {
-      scale: 1.08,
-      filter: "blur(18px)",
+      scale: 1.04,
+      filter: "blur(16px)",
       duration: 3.6,
       ease: "power1.inOut",
     },
@@ -55,12 +54,11 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     document.documentElement,
     {
-      "--dome-base": "17%",
-      "--dome-white": "11.5%",
-      "--dome-mid": "19%",
-      "--dome-navy-start": "27%",
-      "--dome-navy-end": "37%",
-      "--dome-fade": "46%",
+      "--dome-blue-bottom": "10%",
+      "--dome-white-start": "16%",
+      "--dome-white-end": "21%",
+      "--dome-blue-top": "28%",
+      "--dome-fade": "40%",
       duration: 3.8,
       ease: "power1.inOut",
     },
