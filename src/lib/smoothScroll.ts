@@ -28,6 +28,7 @@ export function initSmoothScroll() {
   let current = window.scrollY;
   let velocity = 0;
   let maxScroll = 0;
+  let ignoreScroll = false;
 
   const measure = () => {
     maxScroll = Math.max(
@@ -70,7 +71,12 @@ export function initSmoothScroll() {
   };
 
   const onScroll = () => {
+    if (ignoreScroll) {
+      return;
+    }
+
     measure();
+
     if (Math.abs(window.scrollY - current) > 2) {
       target = window.scrollY;
       current = window.scrollY;
@@ -79,17 +85,15 @@ export function initSmoothScroll() {
   };
 
   const tick = (_time: number, deltaTime: number) => {
-    const seconds = Math.min(deltaTime / 1000, 0.05);
-
     measure();
     clampTargetToLag();
 
     const gap = target - current;
-    velocity += gap * SPRING * seconds;
-    velocity *= Math.exp(-DAMPING * seconds);
+    velocity += gap * SPRING * deltaTime;
+    velocity *= Math.exp(-DAMPING * deltaTime);
     velocity = gsap.utils.clamp(-MAX_VELOCITY, MAX_VELOCITY, velocity);
 
-    current += velocity * seconds;
+    current += velocity * deltaTime;
     current = gsap.utils.clamp(0, maxScroll, current);
 
     if (Math.abs(velocity) < SNAP && Math.abs(gap) < SNAP) {
@@ -97,8 +101,12 @@ export function initSmoothScroll() {
       velocity = 0;
     }
 
+    ignoreScroll = true;
     window.scrollTo(0, current);
     ScrollTrigger.update();
+    requestAnimationFrame(() => {
+      ignoreScroll = false;
+    });
   };
 
   measure();
