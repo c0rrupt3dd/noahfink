@@ -19,15 +19,15 @@ export function createCardApproachParallax(targets: CardApproachParallaxTargets)
     scrollTrigger: {
       trigger: targets.section,
       start: "top bottom",
-      end: "top top",
-      scrub: 0.8,
+      end: "top 12%",
+      scrub: 1.1,
       invalidateOnRefresh: true,
     },
   });
 
   timeline.to(targets.viewport, {
     y: 0,
-    ease: "power3.out",
+    ease: "power2.inOut",
   });
 
   return () => {
