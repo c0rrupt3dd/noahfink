@@ -5,26 +5,26 @@ import { NavyGlow } from "./NavyGlow";
 
 export function IntroScene() {
   const navyGlowRef = useRef<HTMLDivElement>(null);
-  const baseRef = useRef<HTMLSpanElement>(null);
-  const garamondRef = useRef<HTMLSpanElement>(null);
-  const italianaRef = useRef<HTMLSpanElement>(null);
-  const monoRef = useRef<HTMLSpanElement>(null);
+  const sfProRef = useRef<HTMLSpanElement>(null);
+  const interRef = useRef<HTMLSpanElement>(null);
+  const cursiveRef = useRef<HTMLSpanElement>(null);
+  const timesRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const navyGlow = navyGlowRef.current;
     const navyBlob = navyGlow?.querySelector<HTMLElement>(".navy-glow__blob");
-    const baseLayer = baseRef.current;
-    const garamondLayer = garamondRef.current;
-    const italianaLayer = italianaRef.current;
-    const monoLayer = monoRef.current;
+    const sfProLayer = sfProRef.current;
+    const interLayer = interRef.current;
+    const cursiveLayer = cursiveRef.current;
+    const timesLayer = timesRef.current;
 
     if (
       !navyGlow ||
       !navyBlob ||
-      !baseLayer ||
-      !garamondLayer ||
-      !italianaLayer ||
-      !monoLayer
+      !sfProLayer ||
+      !interLayer ||
+      !cursiveLayer ||
+      !timesLayer
     ) {
       return;
     }
@@ -32,10 +32,10 @@ export function IntroScene() {
     const timeline = createIntroTimeline({
       navyGlow,
       navyBlob,
-      baseLayer,
-      garamondLayer,
-      italianaLayer,
-      monoLayer,
+      sfProLayer,
+      interLayer,
+      cursiveLayer,
+      timesLayer,
     });
 
     return () => {
@@ -48,10 +48,10 @@ export function IntroScene() {
       <NavyGlow ref={navyGlowRef} />
       <NameReveal
         layerRefs={{
-          base: baseRef,
-          garamond: garamondRef,
-          italiana: italianaRef,
-          mono: monoRef,
+          sfPro: sfProRef,
+          inter: interRef,
+          cursive: cursiveRef,
+          times: timesRef,
         }}
       />
       <div className="grain" aria-hidden />

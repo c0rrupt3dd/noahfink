@@ -2,10 +2,10 @@ const NAME = "Noah Fink";
 
 interface NameRevealProps {
   layerRefs: {
-    base: React.RefObject<HTMLSpanElement | null>;
-    garamond: React.RefObject<HTMLSpanElement | null>;
-    italiana: React.RefObject<HTMLSpanElement | null>;
-    mono: React.RefObject<HTMLSpanElement | null>;
+    sfPro: React.RefObject<HTMLSpanElement | null>;
+    inter: React.RefObject<HTMLSpanElement | null>;
+    cursive: React.RefObject<HTMLSpanElement | null>;
+    times: React.RefObject<HTMLSpanElement | null>;
   };
 }
 
@@ -14,26 +14,26 @@ export function NameReveal({ layerRefs }: NameRevealProps) {
     <div className="name-reveal">
       <div className="name-reveal__stack">
         <span
-          ref={layerRefs.base}
-          className="name-reveal__layer name-reveal__layer--base"
+          ref={layerRefs.sfPro}
+          className="name-reveal__layer name-reveal__layer--sf-pro"
         >
           {NAME}
         </span>
         <span
-          ref={layerRefs.garamond}
-          className="name-reveal__layer name-reveal__layer--garamond"
+          ref={layerRefs.inter}
+          className="name-reveal__layer name-reveal__layer--inter"
         >
           {NAME}
         </span>
         <span
-          ref={layerRefs.italiana}
-          className="name-reveal__layer name-reveal__layer--italiana"
+          ref={layerRefs.cursive}
+          className="name-reveal__layer name-reveal__layer--cursive"
         >
           {NAME}
         </span>
         <span
-          ref={layerRefs.mono}
-          className="name-reveal__layer name-reveal__layer--mono"
+          ref={layerRefs.times}
+          className="name-reveal__layer name-reveal__layer--times"
         >
           {NAME}
         </span>

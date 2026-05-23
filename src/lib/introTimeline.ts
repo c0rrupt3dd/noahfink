@@ -1,61 +1,78 @@
 import gsap from "gsap";
 
-export type FontLayerKey = "base" | "garamond" | "italiana" | "mono";
+export type FontLayerKey = "sfPro" | "inter" | "cursive" | "times";
 
 export interface IntroTimelineTargets {
-  baseLayer: HTMLElement;
-  garamondLayer: HTMLElement;
-  italianaLayer: HTMLElement;
-  monoLayer: HTMLElement;
+  sfProLayer: HTMLElement;
+  interLayer: HTMLElement;
+  cursiveLayer: HTMLElement;
+  timesLayer: HTMLElement;
   navyGlow: HTMLElement;
   navyBlob: HTMLElement;
 }
 
-const layers: Record<FontLayerKey, (t: IntroTimelineTargets) => HTMLElement> = {
-  base: (t) => t.baseLayer,
-  garamond: (t) => t.garamondLayer,
-  italiana: (t) => t.italianaLayer,
-  mono: (t) => t.monoLayer,
+const FONT_CYCLE: FontLayerKey[] = ["sfPro", "inter", "cursive", "times"];
+const CYCLE_STEP = 0.05;
+const CYCLE_ROUNDS = 3;
+
+const layerMap: Record<
+  FontLayerKey,
+  (targets: IntroTimelineTargets) => HTMLElement
+> = {
+  sfPro: (t) => t.sfProLayer,
+  inter: (t) => t.interLayer,
+  cursive: (t) => t.cursiveLayer,
+  times: (t) => t.timesLayer,
 };
 
-function crossfadeTo(
+function allLayers(targets: IntroTimelineTargets) {
+  return [
+    targets.sfProLayer,
+    targets.interLayer,
+    targets.cursiveLayer,
+    targets.timesLayer,
+  ];
+}
+
+function showLayer(
   timeline: gsap.core.Timeline,
   targets: IntroTimelineTargets,
-  from: FontLayerKey,
-  to: FontLayerKey,
+  key: FontLayerKey,
   position: string | number,
-  duration = 0.9,
 ) {
-  timeline.to(
-    layers[from](targets),
-    { opacity: 0, duration, ease: "power2.inOut" },
-    position,
-  );
-  timeline.to(
-    layers[to](targets),
-    { opacity: 0.85, duration, ease: "power2.inOut" },
-    position,
-  );
+  timeline.set(allLayers(targets), { opacity: 0 }, position);
+  timeline.set(layerMap[key](targets), { opacity: 0.88 }, position);
+}
+
+function addFastFontCycle(
+  timeline: gsap.core.Timeline,
+  targets: IntroTimelineTargets,
+  startAt: string | number,
+) {
+  let cursor = startAt;
+
+  for (let round = 0; round < CYCLE_ROUNDS; round += 1) {
+    for (const key of FONT_CYCLE) {
+      showLayer(timeline, targets, key, cursor);
+      cursor = `+=${CYCLE_STEP}`;
+    }
+  }
+
+  showLayer(timeline, targets, "sfPro", cursor);
 }
 
 export function createIntroTimeline(targets: IntroTimelineTargets) {
-  gsap.set(
-    [
-      targets.baseLayer,
-      targets.garamondLayer,
-      targets.italianaLayer,
-      targets.monoLayer,
-    ],
-    { opacity: 0 },
-  );
+  gsap.set(allLayers(targets), { opacity: 0 });
   gsap.set(targets.navyGlow, { opacity: 0 });
   gsap.set(targets.navyBlob, {
-    scale: 0.92,
-    filter: "blur(110px)",
+    scale: 0.88,
+    filter: "blur(88px)",
   });
   gsap.set(document.documentElement, {
-    "--dome-spread": "28%",
-    "--dome-fade": "52%",
+    "--dome-white": "18%",
+    "--dome-mid": "28%",
+    "--dome-navy": "36%",
+    "--dome-fade": "46%",
   });
 
   const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
@@ -63,47 +80,46 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to({}, { duration: 0.65 });
 
   timeline.to(
-    targets.baseLayer,
-    { opacity: 0.85, duration: 2.2, ease: "power1.out" },
+    targets.sfProLayer,
+    { opacity: 0.88, duration: 2.2, ease: "power1.out" },
     "-=0.1",
   );
 
   timeline.to(
     targets.navyGlow,
-    { opacity: 1, duration: 3.4, ease: "power1.inOut" },
+    { opacity: 1, duration: 3.2, ease: "power1.inOut" },
     "<",
   );
 
   timeline.to(
     targets.navyBlob,
     {
-      scale: 1.04,
-      filter: "blur(72px)",
-      duration: 3.8,
+      scale: 1.08,
+      filter: "blur(52px)",
+      duration: 3.6,
       ease: "power1.inOut",
     },
-    "<+0.2",
+    "<+0.15",
   );
 
   timeline.to(
     document.documentElement,
     {
-      "--dome-spread": "42%",
-      "--dome-fade": "68%",
-      duration: 4.2,
+      "--dome-white": "22%",
+      "--dome-mid": "32%",
+      "--dome-navy": "40%",
+      "--dome-fade": "52%",
+      duration: 3.8,
       ease: "power1.inOut",
     },
     "<",
   );
 
-  crossfadeTo(timeline, targets, "base", "garamond", "+=0.4");
-  crossfadeTo(timeline, targets, "garamond", "italiana", "+=0.15");
-  crossfadeTo(timeline, targets, "italiana", "mono", "+=0.1", 0.35);
-  crossfadeTo(timeline, targets, "mono", "garamond", "+=0.05", 0.85);
+  addFastFontCycle(timeline, targets, ">");
 
   timeline.to(targets.navyBlob, {
-    scale: 1.02,
-    duration: 6,
+    scale: 1.04,
+    duration: 5.5,
     ease: "sine.inOut",
     repeat: -1,
     yoyo: true,
@@ -112,8 +128,8 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     document.documentElement,
     {
-      "--dome-spread": "46%",
-      duration: 6,
+      "--dome-white": "24%",
+      duration: 5.5,
       ease: "sine.inOut",
       repeat: -1,
       yoyo: true,

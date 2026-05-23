@@ -4,17 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "pages:deploy": "npm run build && wrangler pages deploy dist --project-name=personal --commit-dirty=true"
   },
   "dependencies": {
-    "@fontsource/cormorant-garamond": "^5.2.11",
-    "@fontsource/eb-garamond": "^5.2.7",
-    "@fontsource/italiana": "^5.2.8",
-    "@fontsource/space-mono": "^5.2.9",
+    "@fontsource/inter": "^5.2.8",
     "gsap": "^3.15.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"

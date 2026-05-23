@@ -8,18 +8,19 @@
 
 :root {
   --void: #000000;
-  --text: rgba(232, 228, 220, 0.88);
-  --navy-deep: #0a1628;
-  --navy-mid: #152238;
-  --navy-soft: rgba(21, 34, 56, 0.55);
-  --dome-width: 150%;
-  --dome-height: 95%;
-  --dome-spread: 38%;
-  --dome-fade: 62%;
-  --font-cormorant: "Cormorant Garamond", "Times New Roman", serif;
-  --font-garamond: "EB Garamond", "Times New Roman", serif;
-  --font-italiana: "Italiana", "Times New Roman", serif;
-  --font-mono: "Space Mono", monospace;
+  --text: rgba(232, 228, 220, 0.9);
+  --dome-width: 155%;
+  --dome-height: 165%;
+  --dome-white: 20%;
+  --dome-mid: 30%;
+  --dome-navy: 38%;
+  --dome-fade: 48%;
+  --font-sf-pro:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    system-ui, sans-serif;
+  --font-inter: "Inter", system-ui, sans-serif;
+  --font-cursive: cursive;
+  --font-times: "Times New Roman", Times, serif;
 }
 
 html,
@@ -89,18 +90,20 @@ body {
 .navy-glow__blob {
   position: absolute;
   left: 50%;
-  bottom: -8%;
+  bottom: -12%;
   width: var(--dome-width);
   height: var(--dome-height);
-  transform: translateX(-49%);
+  transform: translateX(-50%);
   transform-origin: 50% 100%;
   background: radial-gradient(
-    ellipse 72% 58% at 50% 100%,
-    var(--navy-mid) 0%,
-    var(--navy-soft) var(--dome-spread),
-    transparent var(--dome-fade)
+    var(--dome-width) var(--dome-height) at 50% 100%,
+    #ffffff 0%,
+    #ffffff var(--dome-white),
+    #4a7ab8 var(--dome-mid),
+    #1a3a6e var(--dome-navy),
+    #000000 var(--dome-fade)
   );
-  filter: blur(96px);
+  filter: blur(64px);
   will-change: transform, filter, opacity;
 }
 
@@ -127,30 +130,41 @@ body {
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  font-size: clamp(2.4rem, 7.5vw, 5.5rem);
+  font-size: clamp(3.75rem, 14vw, 5.5rem);
   font-weight: 400;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   line-height: 1;
   opacity: 0;
   color: var(--text);
 }
 
-.name-reveal__layer--base {
+@media (min-width: 768px) {
+  .name-reveal__layer {
+    font-size: clamp(2.8rem, 7.5vw, 5.5rem);
+  }
+}
+
+.name-reveal__layer--sf-pro {
   position: relative;
-  font-family: var(--font-cormorant);
+  font-family: var(--font-sf-pro);
+  font-weight: 500;
 }
 
-.name-reveal__layer--garamond {
-  font-family: var(--font-garamond);
+.name-reveal__layer--inter {
+  font-family: var(--font-inter);
 }
 
-.name-reveal__layer--italiana {
-  font-family: var(--font-italiana);
-  letter-spacing: 0.08em;
+.name-reveal__layer--cursive {
+  font-family: var(--font-cursive);
+  font-size: clamp(3.4rem, 13vw, 5.2rem);
 }
 
-.name-reveal__layer--mono {
-  font-family: var(--font-mono);
-  font-size: clamp(2rem, 6.5vw, 4.8rem);
-  letter-spacing: 0.02em;
+@media (min-width: 768px) {
+  .name-reveal__layer--cursive {
+    font-size: clamp(2.6rem, 7vw, 5rem);
+  }
+}
+
+.name-reveal__layer--times {
+  font-family: var(--font-times);
 }
