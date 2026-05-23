@@ -1,15 +1,23 @@
-const NAME = "Noah Fink";
+const NAME_BEFORE = "N";
+const NAME_AFTER = "ah Fink";
 
 interface NameRevealProps {
-  nameRef: React.RefObject<HTMLHeadingElement | null>;
+  stageRef: React.RefObject<HTMLDivElement | null>;
+  oRef: React.RefObject<HTMLSpanElement | null>;
 }
 
-export function NameReveal({ nameRef }: NameRevealProps) {
+export function NameReveal({ stageRef, oRef }: NameRevealProps) {
   return (
     <div className="name-reveal">
-      <h1 ref={nameRef} className="name-reveal__title">
-        {NAME}
-      </h1>
+      <div ref={stageRef} className="name-reveal__stage">
+        <h1 className="name-reveal__title">
+          {NAME_BEFORE}
+          <span ref={oRef} className="name-reveal__o">
+            o
+          </span>
+          {NAME_AFTER}
+        </h1>
+      </div>
     </div>
   );
 }

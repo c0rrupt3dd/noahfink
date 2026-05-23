@@ -62,25 +62,5 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
     "nameFade",
   );
 
-  timeline.to(targets.navyBlob, {
-    scale: 1.06,
-    duration: 5.5,
-    ease: "sine.inOut",
-    repeat: -1,
-    yoyo: true,
-  });
-
-  timeline.to(
-    document.documentElement,
-    {
-      "--dome-white": "16%",
-      duration: 5.5,
-      ease: "sine.inOut",
-      repeat: -1,
-      yoyo: true,
-    },
-    "<",
-  );
-
   return timeline;
 }

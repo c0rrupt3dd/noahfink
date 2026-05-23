@@ -22,8 +22,9 @@
 
 html {
   width: 100%;
-  height: var(--screen-height);
-  min-height: var(--screen-height);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
   background: var(--void);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -31,35 +32,34 @@ html {
 }
 
 body,
-#root,
-.intro,
-.navy-glow,
-.name-reveal {
-  width: 100%;
-  height: var(--screen-height);
-  min-height: var(--screen-height);
-}
-
-body,
 #root {
+  width: 100%;
+  min-height: var(--screen-height);
+  overflow-x: hidden;
+  overscroll-behavior: none;
   background: var(--void);
 }
 
 body {
-  position: fixed;
-  top: 0;
-  left: 0;
+  touch-action: pan-y;
+}
+
+.scroll-scene {
+  position: relative;
+  width: 100%;
 }
 
 .intro {
-  position: fixed;
-  top: 0;
-  left: 0;
+  position: relative;
+  width: 100%;
+  height: var(--screen-height);
+  min-height: var(--screen-height);
   background: var(--void);
+  overflow: hidden;
 }
 
 .grain {
-  position: fixed;
+  position: absolute;
   inset: -50%;
   width: 200%;
   height: 200%;
@@ -89,12 +89,12 @@ body {
 }
 
 .navy-glow {
-  position: fixed;
-  top: 0;
-  left: 0;
+  position: absolute;
+  inset: 0;
   pointer-events: none;
   z-index: 1;
   opacity: 0;
+  overflow: hidden;
   -webkit-mask-image: linear-gradient(to top, #000 0%, #000 48%, transparent 68%);
   mask-image: linear-gradient(to top, #000 0%, #000 48%, transparent 68%);
 }
@@ -121,9 +121,8 @@ body {
 }
 
 .name-reveal {
-  position: fixed;
-  top: 0;
-  left: 0;
+  position: absolute;
+  inset: 0;
   z-index: 10;
   display: flex;
   align-items: center;
@@ -131,16 +130,18 @@ body {
   padding: 1.5rem;
 }
 
+.name-reveal__stage {
+  will-change: transform, opacity;
+}
+
 .name-reveal__title {
   text-align: center;
-  transform: translate(-1.2%, -0.8%);
   white-space: nowrap;
   font-family: var(--font-manrope);
   font-size: clamp(4.5rem, 18vw, 7rem);
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1;
-  opacity: 0;
   color: var(--text);
 }
 
