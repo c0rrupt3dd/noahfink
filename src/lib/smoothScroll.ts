@@ -39,6 +39,13 @@ export function initSmoothScroll() {
   };
 
   const onWheel = (event: WheelEvent) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest(".horizontal-scroll")
+    ) {
+      return;
+    }
+
     event.preventDefault();
     setTarget(target + normalizeWheelDelta(event));
   };
