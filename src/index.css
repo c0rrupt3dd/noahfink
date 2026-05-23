@@ -11,7 +11,7 @@
   --text: rgba(232, 228, 220, 0.9);
   --screen-height: 100vh;
   --screen-height: 100lvh;
-  --glow-height: 16vh;
+  --glow-height: 32vh;
   --font-manrope: "Manrope", system-ui, sans-serif;
 }
 

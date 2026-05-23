@@ -27,7 +27,7 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
 
   timeline.to(
     targets.navyGlow,
-    { opacity: 0.52, duration: 3.2, ease: "power1.inOut" },
+    { opacity: 1, duration: 3.2, ease: "power1.inOut" },
     "nameFade",
   );
 
