@@ -217,23 +217,24 @@ body {
 }
 
 .horizontal-scroll__card-heading {
-  position: relative;
-  isolation: isolate;
+  max-width: 100%;
 }
 
 .horizontal-scroll__card-year {
   position: absolute;
-  top: -0.35rem;
-  right: 0;
+  left: 0;
+  top: 0;
   z-index: 0;
   font-family: var(--font-manrope);
-  font-size: clamp(0.75rem, 1.6vw, 0.875rem);
+  font-size: clamp(0.7rem, 1.5vw, 0.8rem);
   font-weight: 500;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   line-height: 1;
-  color: rgba(17, 17, 17, 0.55);
+  color: rgba(17, 17, 17, 0.45);
+  transform: translateY(-0.55rem);
   pointer-events: none;
   user-select: none;
+  white-space: nowrap;
 }
 
 .horizontal-scroll__card-title {
