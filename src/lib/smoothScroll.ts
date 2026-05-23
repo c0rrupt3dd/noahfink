@@ -3,13 +3,12 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const WHEEL_GAIN = 0.48;
-const WHEEL_IMPULSE = 16;
-const SPRING = 52;
-const DAMPING = 14;
-const MAX_VELOCITY = 3800;
-const MAX_LAG_RATIO = 1.6;
-const SNAP = 0.35;
+const SMOOTHNESS = 4.8;
+const WHEEL_GAIN = 0.58;
+
+function canUseSmoothScroll() {
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
 
 function normalizeWheelDelta(event: WheelEvent) {
   let delta = event.deltaY;
@@ -24,11 +23,14 @@ function normalizeWheelDelta(event: WheelEvent) {
 }
 
 export function initSmoothScroll() {
+  if (!canUseSmoothScroll()) {
+    return () => {};
+  }
+
   let target = window.scrollY;
   let current = window.scrollY;
-  let velocity = 0;
   let maxScroll = 0;
-  let ignoreScroll = false;
+  let lastScrollTo = -1;
 
   const measure = () => {
     maxScroll = Math.max(
@@ -39,19 +41,9 @@ export function initSmoothScroll() {
     current = gsap.utils.clamp(0, maxScroll, current);
   };
 
-  const clampTargetToLag = () => {
-    const maxLag = window.innerHeight * MAX_LAG_RATIO;
-    target = gsap.utils.clamp(
-      current - maxLag,
-      current + maxLag,
-      gsap.utils.clamp(0, maxScroll, target),
-    );
-  };
-
   const setTarget = (next: number) => {
     measure();
     target = gsap.utils.clamp(0, maxScroll, next);
-    clampTargetToLag();
   };
 
   const onWheel = (event: WheelEvent) => {
@@ -63,50 +55,39 @@ export function initSmoothScroll() {
     }
 
     event.preventDefault();
-
-    const delta = normalizeWheelDelta(event);
-    setTarget(target + delta);
-    velocity += delta * WHEEL_IMPULSE;
-    velocity = gsap.utils.clamp(-MAX_VELOCITY, MAX_VELOCITY, velocity);
+    setTarget(target + normalizeWheelDelta(event));
   };
 
   const onScroll = () => {
-    if (ignoreScroll) {
+    if (Math.round(window.scrollY) === lastScrollTo) {
       return;
     }
 
     measure();
-
-    if (Math.abs(window.scrollY - current) > 2) {
-      target = window.scrollY;
-      current = window.scrollY;
-      velocity = 0;
-    }
+    target = window.scrollY;
+    current = window.scrollY;
   };
 
   const tick = (_time: number, deltaTime: number) => {
     measure();
-    clampTargetToLag();
 
-    const gap = target - current;
-    velocity += gap * SPRING * deltaTime;
-    velocity *= Math.exp(-DAMPING * deltaTime);
-    velocity = gsap.utils.clamp(-MAX_VELOCITY, MAX_VELOCITY, velocity);
+    const step = 1 - Math.exp(-SMOOTHNESS * deltaTime);
+    const delta = target - current;
 
-    current += velocity * deltaTime;
-    current = gsap.utils.clamp(0, maxScroll, current);
-
-    if (Math.abs(velocity) < SNAP && Math.abs(gap) < SNAP) {
-      current = target;
-      velocity = 0;
+    if (Math.abs(delta) < 0.08) {
+      if (current !== target) {
+        current = target;
+        lastScrollTo = Math.round(current);
+        window.scrollTo(0, current);
+        ScrollTrigger.update();
+      }
+      return;
     }
 
-    ignoreScroll = true;
+    current += delta * step;
+    lastScrollTo = Math.round(current);
     window.scrollTo(0, current);
     ScrollTrigger.update();
-    requestAnimationFrame(() => {
-      ignoreScroll = false;
-    });
   };
 
   measure();
