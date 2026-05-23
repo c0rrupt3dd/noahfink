@@ -24,14 +24,12 @@ const cards = [
 ];
 
 export function HorizontalCards({
-  sectionRef,
   trackRef,
 }: {
-  sectionRef: RefObject<HTMLElement | null>;
   trackRef: RefObject<HTMLDivElement | null>;
 }) {
   return (
-    <section className="horizontal-scroll" ref={sectionRef}>
+    <section className="horizontal-scroll" aria-label="Projects">
       <div className="horizontal-scroll__viewport">
         <div className="horizontal-scroll__track" ref={trackRef}>
           {cards.map((card) => (

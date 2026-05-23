@@ -1,10 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createIntroTimeline } from "../lib/introTimeline";
 import {
-  createHorizontalScroll,
-  refreshHorizontalScroll,
-} from "../lib/horizontalScroll";
-import {
   createScrollReveal,
   refreshScrollReveal,
 } from "../lib/scrollReveal";
@@ -17,7 +13,6 @@ export function IntroScene() {
   const heroRef = useRef<HTMLElement>(null);
   const navyGlowRef = useRef<HTMLDivElement>(null);
   const nameStageRef = useRef<HTMLDivElement>(null);
-  const horizontalSectionRef = useRef<HTMLElement>(null);
   const horizontalTrackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -25,17 +20,9 @@ export function IntroScene() {
     const navyGlow = navyGlowRef.current;
     const navyBlob = navyGlow?.querySelector<HTMLElement>(".navy-glow__blob");
     const nameStage = nameStageRef.current;
-    const horizontalSection = horizontalSectionRef.current;
     const horizontalTrack = horizontalTrackRef.current;
 
-    if (
-      !hero ||
-      !navyGlow ||
-      !navyBlob ||
-      !nameStage ||
-      !horizontalSection ||
-      !horizontalTrack
-    ) {
+    if (!hero || !navyGlow || !navyBlob || !nameStage || !horizontalTrack) {
       return;
     }
 
@@ -50,40 +37,30 @@ export function IntroScene() {
     const cleanupScroll = createScrollReveal({
       hero,
       navyGlow,
-    });
-
-    const cleanupHorizontal = createHorizontalScroll({
-      section: horizontalSection,
       track: horizontalTrack,
+      nameStage,
     });
 
     requestAnimationFrame(() => {
       refreshSmoothScroll();
       refreshScrollReveal();
-      refreshHorizontalScroll();
     });
 
     return () => {
       introTimeline.kill();
       cleanupScroll();
-      cleanupHorizontal();
       cleanupSmoother();
     };
   }, []);
 
   return (
-    <>
-      <section className="hero" ref={heroRef}>
-        <div className="intro">
-          <NavyGlow ref={navyGlowRef} />
-          <NameReveal stageRef={nameStageRef} />
-          <div className="grain" aria-hidden />
-        </div>
-      </section>
-      <HorizontalCards
-        sectionRef={horizontalSectionRef}
-        trackRef={horizontalTrackRef}
-      />
-    </>
+    <section className="hero" ref={heroRef}>
+      <div className="intro">
+        <NavyGlow ref={navyGlowRef} />
+        <NameReveal stageRef={nameStageRef} />
+        <div className="grain" aria-hidden />
+      </div>
+      <HorizontalCards trackRef={horizontalTrackRef} />
+    </section>
   );
 }
