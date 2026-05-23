@@ -16,49 +16,48 @@ function getCardCount(track: HTMLElement) {
   return track.children.length;
 }
 
+function getStickyProgress(progress: number, cardCount: number) {
+  if (cardCount <= 1) {
+    return 0;
+  }
+
+  const maxIndex = cardCount - 1;
+  const rawIndex = progress * maxIndex;
+  const index = Math.min(Math.floor(rawIndex), maxIndex - 1);
+  const localProgress = rawIndex - index;
+  const hold = 0.62;
+
+  if (localProgress < hold) {
+    return index / maxIndex;
+  }
+
+  const transitionProgress = (localProgress - hold) / (1 - hold);
+  const easedProgress = gsap.parseEase("power2.inOut")(transitionProgress);
+
+  return (index + easedProgress) / maxIndex;
+}
+
 export function createHorizontalScroll(targets: HorizontalScrollTargets) {
   gsap.set(targets.track, { x: 0 });
 
   const cardCount = getCardCount(targets.track);
-  const scrollTriggerConfig: ScrollTrigger.Vars = {
+  const setTrackX = gsap.quickSetter(targets.track, "x", "px");
+
+  const scrollTrigger = ScrollTrigger.create({
     trigger: targets.section,
     start: "top top",
     end: () => `+=${getHorizontalDistance(targets.track)}`,
     pin: true,
-    scrub: 0.6,
     invalidateOnRefresh: true,
     anticipatePin: 1,
-  };
-
-  if (cardCount > 1) {
-    scrollTriggerConfig.snap = {
-      snapTo: "labels",
-      duration: { min: 0.22, max: 0.48 },
-      delay: 0.06,
-      ease: "power2.inOut",
-      inertia: false,
-    };
-  }
-
-  const timeline = gsap.timeline({
-    scrollTrigger: scrollTriggerConfig,
-  });
-
-  if (cardCount > 1) {
-    for (let index = 0; index < cardCount; index += 1) {
-      timeline.addLabel(`card-${index}`, index / (cardCount - 1));
-    }
-  }
-
-  timeline.to(targets.track, {
-    x: () => -getHorizontalDistance(targets.track),
-    ease: "none",
-    duration: 1,
+    onUpdate: (self) => {
+      const stickyProgress = getStickyProgress(self.progress, cardCount);
+      setTrackX(-getHorizontalDistance(targets.track) * stickyProgress);
+    },
   });
 
   return () => {
-    timeline.scrollTrigger?.kill();
-    timeline.kill();
+    scrollTrigger.kill();
     gsap.set(targets.track, { clearProps: "x" });
   };
 }
