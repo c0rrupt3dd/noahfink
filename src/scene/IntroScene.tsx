@@ -7,6 +7,7 @@ import {
 import { initSmoothScroll, refreshSmoothScroll } from "../lib/smoothScroll";
 import { NameReveal } from "./NameReveal";
 import { NavyGlow } from "./NavyGlow";
+import { ScrollCinema } from "./ScrollCinema";
 
 export function IntroScene() {
   const heroRef = useRef<HTMLElement>(null);
@@ -57,7 +58,8 @@ export function IntroScene() {
           <div className="grain" aria-hidden />
         </div>
       </section>
-      <section className="section-next" aria-hidden />
+      <ScrollCinema />
+      <div className="section-tail" aria-hidden />
     </>
   );
 }
