@@ -6,7 +6,20 @@ gsap.registerPlugin(ScrollTrigger);
 const SMOOTHNESS = 4.8;
 const WHEEL_GAIN = 0.58;
 
+function isSafari() {
+  const ua = navigator.userAgent;
+
+  return (
+    /Safari/.test(ua) &&
+    !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|OPiOS/.test(ua)
+  );
+}
+
 function canUseSmoothScroll() {
+  if (isSafari()) {
+    return false;
+  }
+
   return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 }
 
