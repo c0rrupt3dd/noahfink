@@ -12,14 +12,15 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   gsap.set(targets.navyBlob, {
     xPercent: -50,
     scale: 0.98,
-    filter: "blur(28px)",
+    filter: "blur(34px)",
   });
   gsap.set(document.documentElement, {
-    "--dome-blue-bottom": "9%",
-    "--dome-white-start": "15%",
+    "--dome-blue-bottom": "8%",
+    "--dome-white-start": "11%",
     "--dome-white-end": "20%",
-    "--dome-blue-top": "27%",
-    "--dome-fade": "38%",
+    "--dome-blue-top": "32%",
+    "--dome-outer": "43%",
+    "--dome-fade": "52%",
   });
 
   const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
@@ -43,8 +44,8 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     targets.navyBlob,
     {
-      scale: 1.04,
-      filter: "blur(16px)",
+      scale: 1.08,
+      filter: "blur(18px)",
       duration: 3.6,
       ease: "power1.inOut",
     },
@@ -54,11 +55,12 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     document.documentElement,
     {
-      "--dome-blue-bottom": "10%",
-      "--dome-white-start": "16%",
+      "--dome-blue-bottom": "9%",
+      "--dome-white-start": "12%",
       "--dome-white-end": "21%",
-      "--dome-blue-top": "28%",
-      "--dome-fade": "40%",
+      "--dome-blue-top": "33%",
+      "--dome-outer": "44%",
+      "--dome-fade": "54%",
       duration: 3.8,
       ease: "power1.inOut",
     },
