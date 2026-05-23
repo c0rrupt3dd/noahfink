@@ -30,10 +30,19 @@ export function createScrollReveal(targets: ScrollRevealTargets) {
     0,
   );
 
+  timeline.to(
+    targets.navyGlow,
+    {
+      opacity: 0,
+      ease: "power2.in",
+    },
+    0.72,
+  );
+
   return () => {
     timeline.scrollTrigger?.kill();
     timeline.kill();
-    gsap.set(targets.navyGlow, { clearProps: "height" });
+    gsap.set(targets.navyGlow, { clearProps: "height,opacity" });
   };
 }
 
