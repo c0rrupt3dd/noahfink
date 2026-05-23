@@ -27,6 +27,18 @@ html {
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: auto;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  body {
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 body,
@@ -40,6 +52,12 @@ body,
 
 body {
   touch-action: pan-y;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body {
+    touch-action: auto;
+  }
 }
 
 .hero {
