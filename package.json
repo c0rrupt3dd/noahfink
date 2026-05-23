@@ -11,7 +11,6 @@
     "pages:deploy": "npm run build && wrangler pages deploy dist --project-name=personal --commit-dirty=true"
   },
   "dependencies": {
-    "@fontsource/manrope": "^5.2.8",
     "gsap": "^3.15.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
