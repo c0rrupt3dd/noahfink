@@ -19,7 +19,7 @@ export function createScrollReveal(targets: ScrollRevealTargets) {
   timeline.to(
     targets.navyGlow,
     {
-      y: () => -targets.hero.offsetHeight * 1.1,
+      y: () => -targets.hero.offsetHeight * 0.32,
       ease: "none",
     },
     0,
@@ -28,10 +28,10 @@ export function createScrollReveal(targets: ScrollRevealTargets) {
   timeline.to(
     targets.navyGlow,
     {
-      opacity: 0.15,
+      opacity: 0.25,
       ease: "power2.in",
     },
-    0.5,
+    0.65,
   );
 
   return () => {
