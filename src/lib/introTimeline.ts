@@ -15,13 +15,11 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
     filter: "blur(34px)",
   });
   gsap.set(document.documentElement, {
-    "--dome-origin-y": "112%",
-    "--dome-bottom-black": "10%",
-    "--dome-bottom-white": "16%",
+    "--dome-origin-y": "64%",
     "--dome-white": "13%",
     "--dome-mid": "24%",
     "--dome-navy": "36%",
-    "--dome-fade": "50%",
+    "--dome-fade": "54%",
   });
 
   const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
@@ -56,13 +54,11 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     document.documentElement,
     {
-      "--dome-origin-y": "115%",
-      "--dome-bottom-black": "11%",
-      "--dome-bottom-white": "17%",
+      "--dome-origin-y": "66%",
       "--dome-white": "15%",
       "--dome-mid": "28%",
       "--dome-navy": "40%",
-      "--dome-fade": "54%",
+      "--dome-fade": "58%",
       duration: 3.8,
       ease: "power1.inOut",
     },
