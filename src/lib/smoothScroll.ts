@@ -4,7 +4,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 const SMOOTHNESS = 3.4;
-const WHEEL_GAIN = 0.78;
+const WHEEL_GAIN = 0.42;
 const SNAP = 0.06;
 
 function normalizeWheelDelta(event: WheelEvent) {
