@@ -6,7 +6,7 @@ export interface ScrollRevealTargets {
   navyGlow: HTMLElement;
 }
 
-const GRADIENT_PARALLAX_LEAD = 0.07;
+const GRADIENT_PARALLAX_LEAD = 0.2;
 
 export function createScrollReveal(targets: ScrollRevealTargets) {
   gsap.set(targets.navyGlow, { y: 0 });
