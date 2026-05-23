@@ -6,7 +6,7 @@ export interface ScrollRevealTargets {
   navyGlow: HTMLElement;
 }
 
-const GRADIENT_PARALLAX_LEAD = 0.2;
+const GRADIENT_PARALLAX_MAX = 0.32;
 
 export function createScrollReveal(targets: ScrollRevealTargets) {
   gsap.set(targets.navyGlow, { y: 0 });
@@ -23,8 +23,8 @@ export function createScrollReveal(targets: ScrollRevealTargets) {
   timeline.to(
     targets.navyGlow,
     {
-      y: () => -targets.hero.offsetHeight * GRADIENT_PARALLAX_LEAD,
-      ease: "none",
+      y: () => -targets.hero.offsetHeight * GRADIENT_PARALLAX_MAX,
+      ease: "power1.in",
     },
     0,
   );
@@ -35,7 +35,7 @@ export function createScrollReveal(targets: ScrollRevealTargets) {
       opacity: 0.2,
       ease: "power2.in",
     },
-    0.75,
+    0.88,
   );
 
   return () => {
