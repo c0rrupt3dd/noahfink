@@ -50,7 +50,6 @@ body {
   width: 100%;
   height: var(--screen-height);
   min-height: var(--screen-height);
-  background: var(--void);
   overflow: visible;
 }
 
@@ -92,7 +91,7 @@ body {
 }
 
 .navy-glow {
-  position: absolute;
+  position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
