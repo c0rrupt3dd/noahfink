@@ -56,7 +56,7 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
       "--dome-white": "15%",
       "--dome-mid": "28%",
       "--dome-navy": "40%",
-      "--dome-fade": "58%",
+      "--dome-fade": "54%",
       duration: 3.8,
       ease: "power1.inOut",
     },
