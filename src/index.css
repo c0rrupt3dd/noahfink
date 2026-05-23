@@ -216,7 +216,29 @@ body {
   gap: 0.75rem;
 }
 
+.horizontal-scroll__card-heading {
+  position: relative;
+  isolation: isolate;
+}
+
+.horizontal-scroll__card-year {
+  position: absolute;
+  top: -0.35rem;
+  right: 0;
+  z-index: 0;
+  font-family: var(--font-manrope);
+  font-size: clamp(0.75rem, 1.6vw, 0.875rem);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: rgba(17, 17, 17, 0.55);
+  pointer-events: none;
+  user-select: none;
+}
+
 .horizontal-scroll__card-title {
+  position: relative;
+  z-index: 1;
   font-family: var(--font-manrope);
   font-size: clamp(1.5rem, 3.5vw, 2rem);
   font-weight: 600;
