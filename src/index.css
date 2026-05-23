@@ -104,21 +104,21 @@ body {
   bottom: 0;
   width: 100%;
   height: var(--glow-height);
+  opacity: 1;
   background: linear-gradient(
     to top,
-    rgba(8, 14, 28, 0.95) 0%,
-    rgba(12, 22, 42, 0.72) 14%,
-    rgba(18, 32, 58, 0.42) 28%,
-    rgba(232, 228, 220, 0.18) 40%,
-    rgba(232, 228, 220, 0.12) 50%,
-    rgba(18, 32, 58, 0.38) 62%,
-    rgba(12, 22, 42, 0.58) 78%,
-    rgba(8, 14, 28, 0.72) 88%,
+    #152238 0%,
+    #1e3354 14%,
+    #2d4a78 28%,
+    #e8e4dc 40%,
+    #e8e4dc 50%,
+    #2d4a78 62%,
+    #1e3354 78%,
+    #152238 88%,
     transparent 100%
   );
   filter: blur(12px);
-  mix-blend-mode: screen;
-  will-change: transform, filter, opacity;
+  will-change: transform, filter;
 }
 
 .name-reveal {
