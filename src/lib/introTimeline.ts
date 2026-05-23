@@ -53,10 +53,10 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     document.documentElement,
     {
-      "--dome-white": "16%",
-      "--dome-mid": "30%",
-      "--dome-navy": "46%",
-      "--dome-fade": "78%",
+      "--dome-white": "22%",
+      "--dome-mid": "40%",
+      "--dome-navy": "56%",
+      "--dome-fade": "90%",
       duration: 3.8,
       ease: "power1.inOut",
     },
