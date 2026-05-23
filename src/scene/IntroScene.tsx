@@ -50,9 +50,9 @@ export function IntroScene() {
 
   return (
     <>
+      <NavyGlow ref={navyGlowRef} />
       <section className="hero" ref={heroRef}>
         <div className="intro">
-          <NavyGlow ref={navyGlowRef} />
           <NameReveal stageRef={nameStageRef} />
           <div className="grain" aria-hidden />
         </div>

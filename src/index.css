@@ -11,7 +11,12 @@
   --text: rgba(232, 228, 220, 0.9);
   --screen-height: 100vh;
   --screen-height: 100lvh;
-  --glow-height: 32vh;
+  --dome-width: 190%;
+  --dome-height: 72%;
+  --dome-white: 14%;
+  --dome-mid: 26%;
+  --dome-navy: 38%;
+  --dome-fade: 52%;
   --font-manrope: "Manrope", system-ui, sans-serif;
 }
 
@@ -87,10 +92,11 @@ body {
 }
 
 .navy-glow {
-  position: absolute;
+  position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
+  height: 62%;
   pointer-events: none;
   z-index: 1;
   opacity: 0;
@@ -99,26 +105,22 @@ body {
 
 .navy-glow__blob {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 50%;
   bottom: 0;
-  width: 100%;
-  height: var(--glow-height);
-  opacity: 1;
-  background: linear-gradient(
-    to top,
-    #152238 0%,
-    #1e3354 14%,
-    #2d4a78 28%,
-    #e8e4dc 40%,
-    #e8e4dc 50%,
-    #2d4a78 62%,
-    #1e3354 78%,
-    #152238 88%,
-    transparent 100%
+  width: var(--dome-width);
+  height: var(--dome-height);
+  transform-origin: 50% 100%;
+  background: radial-gradient(
+    150% 125% at 50% 100%,
+    #ffffff 0%,
+    #ffffff var(--dome-white),
+    #7eb5ff var(--dome-mid),
+    #3168c8 var(--dome-navy),
+    #000000 var(--dome-fade)
   );
-  filter: blur(12px);
-  will-change: transform, filter;
+  filter: blur(22px);
+  mix-blend-mode: screen;
+  will-change: transform, filter, opacity;
 }
 
 .name-reveal {
