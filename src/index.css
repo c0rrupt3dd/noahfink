@@ -12,7 +12,10 @@
   --screen-height: 100vh;
   --screen-height: 100lvh;
   --dome-width: 190%;
-  --dome-height: 72%;
+  --dome-height: 78%;
+  --dome-origin-y: 112%;
+  --dome-bottom-black: 10%;
+  --dome-bottom-white: 16%;
   --dome-white: 14%;
   --dome-mid: 26%;
   --dome-navy: 38%;
@@ -102,32 +105,20 @@ body {
   opacity: 0;
   overflow: visible;
   will-change: height;
-  -webkit-mask-image: linear-gradient(
-    to top,
-    transparent 0%,
-    #000 14%,
-    #000 62%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to top,
-    transparent 0%,
-    #000 14%,
-    #000 62%,
-    transparent 100%
-  );
 }
 
 .navy-glow__blob {
   position: absolute;
   left: 50%;
-  bottom: 0;
+  bottom: -6%;
   width: var(--dome-width);
   height: var(--dome-height);
   transform-origin: 50% 100%;
   background: radial-gradient(
-    150% 125% at 50% 100%,
-    #ffffff 0%,
+    150% 125% at 50% var(--dome-origin-y),
+    #000000 0%,
+    #000000 var(--dome-bottom-black),
+    #ffffff var(--dome-bottom-white),
     #ffffff var(--dome-white),
     #7eb5ff var(--dome-mid),
     #3168c8 var(--dome-navy),
