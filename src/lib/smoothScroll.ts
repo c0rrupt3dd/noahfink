@@ -79,15 +79,17 @@ export function initSmoothScroll() {
   };
 
   const tick = (_time: number, deltaTime: number) => {
+    const seconds = Math.min(deltaTime / 1000, 0.05);
+
     measure();
     clampTargetToLag();
 
     const gap = target - current;
-    velocity += gap * SPRING * deltaTime;
-    velocity *= Math.exp(-DAMPING * deltaTime);
+    velocity += gap * SPRING * seconds;
+    velocity *= Math.exp(-DAMPING * seconds);
     velocity = gsap.utils.clamp(-MAX_VELOCITY, MAX_VELOCITY, velocity);
 
-    current += velocity * deltaTime;
+    current += velocity * seconds;
     current = gsap.utils.clamp(0, maxScroll, current);
 
     if (Math.abs(velocity) < SNAP && Math.abs(gap) < SNAP) {
