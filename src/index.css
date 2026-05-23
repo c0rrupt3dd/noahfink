@@ -12,12 +12,15 @@
   --screen-height: 100vh;
   --screen-height: 100lvh;
   --dome-width: 175%;
-  --dome-height: 58%;
-  --dome-white: 7%;
-  --dome-mid: 12%;
-  --dome-navy-start: 17%;
-  --dome-navy-end: 24%;
-  --dome-fade: 30%;
+  --dome-height: 64%;
+  --dome-base: 16%;
+  --dome-white: 11%;
+  --dome-mid: 18%;
+  --dome-navy-start: 26%;
+  --dome-navy-end: 36%;
+  --dome-fade: 45%;
+  --navy-base: #2a5cb8;
+  --navy-mid: #3168c8;
   --font-manrope: "Manrope", system-ui, sans-serif;
 }
 
@@ -97,11 +100,25 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 48%;
+  height: 54%;
   pointer-events: none;
   z-index: 1;
   opacity: 0;
   overflow: visible;
+}
+
+.navy-glow__base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--dome-base);
+  background: linear-gradient(
+    to top,
+    var(--navy-base) 0%,
+    var(--navy-mid) 72%,
+    transparent 100%
+  );
 }
 
 .navy-glow__blob {
@@ -112,16 +129,15 @@ body {
   height: var(--dome-height);
   transform-origin: 50% 100%;
   background: radial-gradient(
-    ellipse 145% 78% at 50% 100%,
+    ellipse 145% 82% at 50% 112%,
     #ffffff 0%,
     #ffffff var(--dome-white),
     #7eb5ff var(--dome-mid),
-    #3168c8 var(--dome-navy-start),
-    #3168c8 var(--dome-navy-end),
-    #000000 var(--dome-fade)
+    var(--navy-mid) var(--dome-navy-start),
+    var(--navy-mid) var(--dome-navy-end),
+    transparent var(--dome-fade)
   );
-  filter: blur(20px);
-  mix-blend-mode: screen;
+  filter: blur(18px);
   will-change: transform, filter, opacity;
 }
 
