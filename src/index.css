@@ -101,6 +101,7 @@ body {
   z-index: 1;
   opacity: 0;
   overflow: visible;
+  will-change: height;
 }
 
 .navy-glow__blob {
