@@ -12,7 +12,7 @@ export function createScrollReveal(targets: ScrollRevealTargets) {
       trigger: targets.hero,
       start: "top top",
       end: "bottom top",
-      scrub: 1.4,
+      scrub: 0.6,
     },
   });
 
@@ -31,7 +31,7 @@ export function createScrollReveal(targets: ScrollRevealTargets) {
       opacity: 0.15,
       ease: "power2.in",
     },
-    0.72,
+    0.5,
   );
 
   return () => {
