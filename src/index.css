@@ -12,14 +12,12 @@
   --screen-height: 100vh;
   --screen-height: 100lvh;
   --dome-width: 190%;
-  --dome-height: 78%;
-  --dome-origin-y: 112%;
-  --dome-bottom-black: 10%;
-  --dome-bottom-white: 16%;
+  --dome-height: 150%;
+  --dome-origin-y: 64%;
   --dome-white: 14%;
   --dome-mid: 26%;
   --dome-navy: 38%;
-  --dome-fade: 52%;
+  --dome-fade: 56%;
   --font-manrope: "Manrope", system-ui, sans-serif;
 }
 
@@ -110,15 +108,13 @@ body {
 .navy-glow__blob {
   position: absolute;
   left: 50%;
-  bottom: -6%;
+  bottom: -34%;
   width: var(--dome-width);
   height: var(--dome-height);
   transform-origin: 50% 100%;
   background: radial-gradient(
     150% 125% at 50% var(--dome-origin-y),
-    #000000 0%,
-    #000000 var(--dome-bottom-black),
-    #ffffff var(--dome-bottom-white),
+    #ffffff 0%,
     #ffffff var(--dome-white),
     #7eb5ff var(--dome-mid),
     #3168c8 var(--dome-navy),
