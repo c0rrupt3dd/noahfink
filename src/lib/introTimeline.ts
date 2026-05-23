@@ -65,14 +65,14 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   gsap.set(allLayers(targets), { opacity: 0 });
   gsap.set(targets.navyGlow, { opacity: 0 });
   gsap.set(targets.navyBlob, {
-    scale: 0.96,
-    filter: "blur(40px)",
+    scale: 0.98,
+    filter: "blur(34px)",
   });
   gsap.set(document.documentElement, {
-    "--dome-white": "11%",
-    "--dome-mid": "20%",
-    "--dome-navy": "31%",
-    "--dome-fade": "42%",
+    "--dome-white": "13%",
+    "--dome-mid": "24%",
+    "--dome-navy": "36%",
+    "--dome-fade": "50%",
   });
 
   const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
@@ -96,8 +96,8 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     targets.navyBlob,
     {
-      scale: 1.06,
-      filter: "blur(24px)",
+      scale: 1.08,
+      filter: "blur(18px)",
       duration: 3.6,
       ease: "power1.inOut",
     },
@@ -107,10 +107,10 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     document.documentElement,
     {
-      "--dome-white": "13%",
-      "--dome-mid": "24%",
-      "--dome-navy": "36%",
-      "--dome-fade": "48%",
+      "--dome-white": "15%",
+      "--dome-mid": "28%",
+      "--dome-navy": "40%",
+      "--dome-fade": "54%",
       duration: 3.8,
       ease: "power1.inOut",
     },
@@ -120,7 +120,7 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   addFastFontCycle(timeline, targets, "nameFade+=0.85");
 
   timeline.to(targets.navyBlob, {
-    scale: 1.04,
+    scale: 1.06,
     duration: 5.5,
     ease: "sine.inOut",
     repeat: -1,
@@ -130,7 +130,7 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     document.documentElement,
     {
-      "--dome-white": "14%",
+      "--dome-white": "16%",
       duration: 5.5,
       ease: "sine.inOut",
       repeat: -1,
