@@ -11,10 +11,6 @@
   --text: rgba(232, 228, 220, 0.9);
   --screen-height: 100vh;
   --screen-height: 100lvh;
-  --glow-white: 14%;
-  --glow-mid: 26%;
-  --glow-navy: 38%;
-  --glow-fade: 52%;
   --font-manrope: "Manrope", system-ui, sans-serif;
 }
 
@@ -112,12 +108,13 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 38%;
+  height: 100%;
   pointer-events: none;
   z-index: 1;
   opacity: 0;
   overflow: visible;
-  will-change: height;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
 }
 
 .navy-glow__blob {
@@ -126,17 +123,18 @@ body {
   width: 100%;
   height: 100%;
   transform-origin: 50% 100%;
+  backface-visibility: hidden;
   background: linear-gradient(
     to top,
     #000000 0%,
-    #ffffff var(--glow-white),
-    #7eb5ff var(--glow-mid),
-    #3168c8 var(--glow-navy),
-    #000000 var(--glow-fade)
+    #ffffff 15%,
+    #7eb5ff 28%,
+    #3168c8 40%,
+    #000000 54%
   );
-  filter: blur(22px);
+  filter: blur(20px);
   mix-blend-mode: screen;
-  will-change: transform, filter, opacity;
+  will-change: transform, opacity;
 }
 
 .name-reveal {
