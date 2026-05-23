@@ -10,7 +10,15 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   gsap.set(targets.nameLayer, { opacity: 0 });
   gsap.set(targets.navyGlow, { opacity: 0 });
   gsap.set(targets.navyBlob, {
-    filter: "blur(16px)",
+    xPercent: -50,
+    scale: 0.98,
+    filter: "blur(34px)",
+  });
+  gsap.set(document.documentElement, {
+    "--dome-white": "13%",
+    "--dome-mid": "24%",
+    "--dome-navy": "36%",
+    "--dome-fade": "50%",
   });
 
   const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
@@ -34,11 +42,25 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     targets.navyBlob,
     {
-      filter: "blur(10px)",
+      scale: 1.08,
+      filter: "blur(18px)",
       duration: 3.6,
       ease: "power1.inOut",
     },
     "nameFade+=0.15",
+  );
+
+  timeline.to(
+    document.documentElement,
+    {
+      "--dome-white": "16%",
+      "--dome-mid": "30%",
+      "--dome-navy": "46%",
+      "--dome-fade": "78%",
+      duration: 3.8,
+      ease: "power1.inOut",
+    },
+    "nameFade",
   );
 
   return timeline;
