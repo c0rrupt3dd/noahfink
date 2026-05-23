@@ -15,6 +15,9 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
     filter: "blur(34px)",
   });
   gsap.set(document.documentElement, {
+    "--dome-origin-y": "112%",
+    "--dome-bottom-black": "10%",
+    "--dome-bottom-white": "16%",
     "--dome-white": "13%",
     "--dome-mid": "24%",
     "--dome-navy": "36%",
@@ -53,10 +56,13 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     document.documentElement,
     {
-      "--dome-white": "22%",
-      "--dome-mid": "40%",
-      "--dome-navy": "56%",
-      "--dome-fade": "90%",
+      "--dome-origin-y": "115%",
+      "--dome-bottom-black": "11%",
+      "--dome-bottom-white": "17%",
+      "--dome-white": "15%",
+      "--dome-mid": "28%",
+      "--dome-navy": "40%",
+      "--dome-fade": "54%",
       duration: 3.8,
       ease: "power1.inOut",
     },
