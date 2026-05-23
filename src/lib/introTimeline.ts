@@ -10,6 +10,7 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   gsap.set(targets.nameLayer, { opacity: 0 });
   gsap.set(targets.navyGlow, { opacity: 0 });
   gsap.set(targets.navyBlob, {
+    xPercent: -50,
     scale: 0.98,
     filter: "blur(34px)",
   });
