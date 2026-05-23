@@ -9,12 +9,12 @@
 :root {
   --void: #000000;
   --text: rgba(232, 228, 220, 0.9);
-  --dome-width: 130%;
-  --dome-height: 48vh;
-  --dome-white: 7%;
-  --dome-mid: 12%;
-  --dome-navy: 18%;
-  --dome-fade: 26%;
+  --dome-width: 145%;
+  --dome-height: 58vh;
+  --dome-white: 10%;
+  --dome-mid: 17%;
+  --dome-navy: 26%;
+  --dome-fade: 36%;
   --font-sf-pro:
     -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
     system-ui, sans-serif;
@@ -85,27 +85,27 @@ body {
   pointer-events: none;
   z-index: 1;
   opacity: 0;
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 32%, transparent 48%);
-  mask-image: linear-gradient(to top, #000 0%, #000 32%, transparent 48%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 36%, transparent 56%);
+  mask-image: linear-gradient(to top, #000 0%, #000 36%, transparent 56%);
 }
 
 .navy-glow__blob {
   position: absolute;
   left: 50%;
-  bottom: -28%;
+  bottom: -16%;
   width: var(--dome-width);
   height: var(--dome-height);
   transform: translateX(-50%);
   transform-origin: 50% 100%;
   background: radial-gradient(
-    120% 100% at 50% 100%,
+    130% 110% at 50% 100%,
     #ffffff 0%,
     #ffffff var(--dome-white),
-    #4a7ab8 var(--dome-mid),
-    #1a3a6e var(--dome-navy),
+    #5a8fd0 var(--dome-mid),
+    #244a8a var(--dome-navy),
     #000000 var(--dome-fade)
   );
-  filter: blur(48px);
+  filter: blur(36px);
   will-change: transform, filter, opacity;
 }
 

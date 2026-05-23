@@ -12,7 +12,7 @@ export interface IntroTimelineTargets {
 }
 
 const FONT_CYCLE: FontLayerKey[] = ["sfPro", "inter", "cursive", "times"];
-const CYCLE_STEP = 0.05;
+const CYCLE_STEP = 0.1;
 const CYCLE_ROUNDS = 3;
 
 const layerMap: Record<
@@ -65,14 +65,14 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   gsap.set(allLayers(targets), { opacity: 0 });
   gsap.set(targets.navyGlow, { opacity: 0 });
   gsap.set(targets.navyBlob, {
-    scale: 0.92,
-    filter: "blur(56px)",
+    scale: 0.94,
+    filter: "blur(52px)",
   });
   gsap.set(document.documentElement, {
-    "--dome-white": "6%",
-    "--dome-mid": "11%",
-    "--dome-navy": "16%",
-    "--dome-fade": "24%",
+    "--dome-white": "9%",
+    "--dome-mid": "15%",
+    "--dome-navy": "23%",
+    "--dome-fade": "32%",
   });
 
   const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
@@ -85,40 +85,42 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
     "-=0.1",
   );
 
+  timeline.addLabel("nameFade", "<");
+
   timeline.to(
     targets.navyGlow,
     { opacity: 1, duration: 3.2, ease: "power1.inOut" },
-    "<",
+    "nameFade",
   );
 
   timeline.to(
     targets.navyBlob,
     {
-      scale: 1,
-      filter: "blur(40px)",
+      scale: 1.02,
+      filter: "blur(32px)",
       duration: 3.6,
       ease: "power1.inOut",
     },
-    "<+0.15",
+    "nameFade+=0.15",
   );
 
   timeline.to(
     document.documentElement,
     {
-      "--dome-white": "8%",
-      "--dome-mid": "13%",
-      "--dome-navy": "19%",
-      "--dome-fade": "27%",
+      "--dome-white": "11%",
+      "--dome-mid": "18%",
+      "--dome-navy": "27%",
+      "--dome-fade": "37%",
       duration: 3.8,
       ease: "power1.inOut",
     },
-    "<",
+    "nameFade",
   );
 
-  addFastFontCycle(timeline, targets, ">");
+  addFastFontCycle(timeline, targets, "nameFade+=0.85");
 
   timeline.to(targets.navyBlob, {
-    scale: 0.98,
+    scale: 1,
     duration: 5.5,
     ease: "sine.inOut",
     repeat: -1,
@@ -128,7 +130,7 @@ export function createIntroTimeline(targets: IntroTimelineTargets) {
   timeline.to(
     document.documentElement,
     {
-      "--dome-white": "9%",
+      "--dome-white": "12%",
       duration: 5.5,
       ease: "sine.inOut",
       repeat: -1,
