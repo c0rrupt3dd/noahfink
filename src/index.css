@@ -217,21 +217,25 @@ body {
 }
 
 .horizontal-scroll__card-heading {
+  display: grid;
   max-width: 100%;
 }
 
+.horizontal-scroll__card-year,
+.horizontal-scroll__card-title {
+  grid-area: 1 / 1;
+}
+
 .horizontal-scroll__card-year {
-  position: absolute;
-  left: 0;
-  top: 0;
+  align-self: start;
   z-index: 0;
+  margin-top: 0.15rem;
   font-family: var(--font-manrope);
   font-size: clamp(0.7rem, 1.5vw, 0.8rem);
   font-weight: 500;
   letter-spacing: 0.04em;
   line-height: 1;
   color: rgba(17, 17, 17, 0.45);
-  transform: translateY(-0.55rem);
   pointer-events: none;
   user-select: none;
   white-space: nowrap;

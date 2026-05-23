@@ -38,10 +38,8 @@ export function HorizontalCards({
             <div className="horizontal-scroll__slide" key={card.title}>
               <article className="horizontal-scroll__card">
                 <div className="horizontal-scroll__card-heading">
-                  <h2 className="horizontal-scroll__card-title">
-                    <span className="horizontal-scroll__card-year">{card.year}</span>
-                    {card.title}
-                  </h2>
+                  <span className="horizontal-scroll__card-year">{card.year}</span>
+                  <h2 className="horizontal-scroll__card-title">{card.title}</h2>
                 </div>
                 <p className="horizontal-scroll__card-subtitle">{card.subtitle}</p>
                 <p className="horizontal-scroll__card-text">{card.text}</p>
