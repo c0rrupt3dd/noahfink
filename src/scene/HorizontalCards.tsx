@@ -5,19 +5,19 @@ const cards = [
     title: "Justinus-Kerner-Gymnasium Weinsberg",
     year: "2020-2024",
     subtitle: "Weinsberg",
-    text: "Consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    text: "Years 5 through 9 — my Gymnasium years in Weinsberg, where secondary school started for me.",
   },
   {
     title: "Kaufmännische Schule Öhringen",
     year: "2024-2026",
     subtitle: "Commercial School, Öhringen",
-    text: "Ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit.",
+    text: "Years 9 through 12 — commercial school in Öhringen, a different rhythm and focus before boarding school.",
   },
   {
     title: "Rossall School",
     year: "2026-2028",
     subtitle: "Fleetwood",
-    text: "Non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+    text: "My last two years at this UK boarding school, in Sixth Form, studying for my A Levels away from home.",
   },
 ];
 
