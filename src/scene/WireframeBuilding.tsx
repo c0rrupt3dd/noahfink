@@ -12,7 +12,55 @@ interface BuildingEntry {
   rings: BuildingRing[];
 }
 
-const LINE_COLOR = 0x16335c;
+const LINE_COLOR = 0x1c4f9e;
+const FLOOR_COLOR = 0x4a7fc9;
+const FLOOR_SPACING = 3;
+
+function buildFloorLines(ring: BuildingRing): THREE.Group {
+  const group = new THREE.Group();
+  const material = new THREE.LineBasicMaterial({
+    color: FLOOR_COLOR,
+    transparent: true,
+    opacity: 0.4,
+  });
+
+  for (let y = FLOOR_SPACING; y < ring.height; y += FLOOR_SPACING) {
+    const vertices: number[] = [];
+    ring.points.forEach(([x, z]) => {
+      vertices.push(x, y, z);
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(vertices, 3)
+    );
+    group.add(new THREE.LineLoop(geometry, material));
+  }
+
+  return group;
+}
+
+function buildVertexPoints(ring: BuildingRing): THREE.Points {
+  const vertices: number[] = [];
+  ring.points.forEach(([x, z]) => {
+    vertices.push(x, 0, z, x, ring.height, z);
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(vertices, 3)
+  );
+  return new THREE.Points(
+    geometry,
+    new THREE.PointsMaterial({
+      color: LINE_COLOR,
+      size: 3,
+      sizeAttenuation: false,
+      transparent: true,
+      opacity: 0.9,
+    })
+  );
+}
 
 function buildBuildingGroup(entry: BuildingEntry): THREE.Group {
   const group = new THREE.Group();
@@ -37,12 +85,12 @@ function buildBuildingGroup(entry: BuildingEntry): THREE.Group {
       new THREE.LineBasicMaterial({
         color: LINE_COLOR,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.95,
       })
     );
 
     geometry.dispose();
-    group.add(lines);
+    group.add(lines, buildFloorLines(ring), buildVertexPoints(ring));
   }
 
   const box = new THREE.Box3().setFromObject(group);
@@ -119,7 +167,11 @@ export function WireframeBuilding({ buildingId }: { buildingId: string }) {
       cancelAnimationFrame(raf);
       observer.disconnect();
       scene.traverse((obj) => {
-        if (obj instanceof THREE.LineSegments || obj instanceof THREE.Mesh) {
+        if (
+          obj instanceof THREE.Line ||
+          obj instanceof THREE.Points ||
+          obj instanceof THREE.Mesh
+        ) {
           obj.geometry.dispose();
           (obj.material as THREE.Material).dispose();
         }
