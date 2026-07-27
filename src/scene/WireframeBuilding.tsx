@@ -40,28 +40,6 @@ function buildFloorLines(ring: BuildingRing): THREE.Group {
   return group;
 }
 
-function buildVertexPoints(ring: BuildingRing): THREE.Points {
-  const vertices: number[] = [];
-  ring.points.forEach(([x, z]) => {
-    vertices.push(x, 0, z, x, ring.height, z);
-  });
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(vertices, 3)
-  );
-  return new THREE.Points(
-    geometry,
-    new THREE.PointsMaterial({
-      color: LINE_COLOR,
-      size: 3,
-      sizeAttenuation: false,
-      transparent: true,
-      opacity: 0.9,
-    })
-  );
-}
-
 function buildBuildingGroup(entry: BuildingEntry): THREE.Group {
   const group = new THREE.Group();
 
@@ -90,7 +68,7 @@ function buildBuildingGroup(entry: BuildingEntry): THREE.Group {
     );
 
     geometry.dispose();
-    group.add(lines, buildFloorLines(ring), buildVertexPoints(ring));
+    group.add(lines, buildFloorLines(ring));
   }
 
   const box = new THREE.Box3().setFromObject(group);
