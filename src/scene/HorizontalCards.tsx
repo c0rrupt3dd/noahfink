@@ -44,10 +44,6 @@ export function HorizontalCards({
                 <span className="horizontal-scroll__card-year">{card.year}</span>
                 <div className="horizontal-scroll__card-visual">
                   <WireframeBuilding buildingId={card.buildingId} />
-                  <div
-                    className="horizontal-scroll__card-scanlines"
-                    aria-hidden
-                  />
                 </div>
                 <h2 className="horizontal-scroll__card-title">{card.title}</h2>
                 <p className="horizontal-scroll__card-subtitle">

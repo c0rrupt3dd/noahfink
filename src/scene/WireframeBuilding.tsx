@@ -12,8 +12,7 @@ interface BuildingEntry {
   rings: BuildingRing[];
 }
 
-const LINE_COLOR = 0x5ec8ff;
-const GRID_COLOR = 0x1a4a66;
+const LINE_COLOR = 0x16335c;
 
 function buildBuildingGroup(entry: BuildingEntry): THREE.Group {
   const group = new THREE.Group();
@@ -38,23 +37,12 @@ function buildBuildingGroup(entry: BuildingEntry): THREE.Group {
       new THREE.LineBasicMaterial({
         color: LINE_COLOR,
         transparent: true,
-        opacity: 0.85,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
+        opacity: 0.9,
       })
     );
 
-    const fill = new THREE.Mesh(
-      geometry,
-      new THREE.MeshBasicMaterial({
-        color: 0x0a2438,
-        transparent: true,
-        opacity: 0.25,
-        depthWrite: false,
-      })
-    );
-
-    group.add(fill, lines);
+    geometry.dispose();
+    group.add(lines);
   }
 
   const box = new THREE.Box3().setFromObject(group);
@@ -101,14 +89,6 @@ export function WireframeBuilding({ buildingId }: { buildingId: string }) {
     const turntable = new THREE.Group();
     const building = buildBuildingGroup(entry);
     turntable.add(building);
-
-    const box = new THREE.Box3().setFromObject(building);
-    const size = box.getSize(new THREE.Vector3());
-    const groundSize = Math.max(size.x, size.z) * 1.8;
-    const grid = new THREE.GridHelper(groundSize, 12, GRID_COLOR, GRID_COLOR);
-    (grid.material as THREE.Material).transparent = true;
-    (grid.material as THREE.Material).opacity = 0.35;
-    turntable.add(grid);
 
     scene.add(turntable);
     fitCamera(camera, building);
