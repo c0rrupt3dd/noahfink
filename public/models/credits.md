@@ -1,0 +1,54 @@
+# School model sources and limits
+
+Rebuilt 13 September 2026. The original site's layout, timing, glow and card presentation are preserved. No previous hand-authored building blocks are used by the replacement renderer.
+
+These are source-based exterior reconstructions, **not verified 1:1 architectural models**. No measured façade drawings, complete plans, interior surveys, or comprehensive photo sets were found. The output uses metres but metre units do not imply survey accuracy for every detail.
+
+## Justinus-Kerner-Gymnasium Weinsberg
+
+Address: Rossäckerstraße 11, 74189 Weinsberg. Confirmed by [the school](https://www.jkg-weinsberg.de/de/info/kontakt).
+
+- Official shell: LGL Baden-Württemberg LoD2, 2026 delivery, building `DEBW_0010002KUag`, named `Justinus - Kerner - Gymnansium` in the source. Retained as `jkg-selected.gml`.
+- Source archive: https://opengeodata.lgl-bw.de/data/lod2/LoD2_32_519_5442_2_bw.zip
+- Seven separate roof surfaces are retained with their source heights and exact polygon coordinates. The school shell spans approximately 94.03 × 85.17 metres; maximum height relative to source ground is 14.75 metres.
+- Façade reference: [school courtyard photograph](https://jkg-weinsberg.de/_Resources/Persistent/f/9/f/1/f9f103fc7dc35bbf12e3479e2046036f0f99cafb/IMG_0324.jpg). Window bands, mullions and transoms are interpreted, not a measured opening inventory. Hidden façades remain generalized.
+
+## Kaufmännische Schule Öhringen
+
+Address: Austraße 21, 74613 Öhringen. Confirmed by [the school](https://www.ksoe.de/).
+
+- Official shell: LGL Baden-Württemberg LoD2, 2026 delivery, building `DEBW_0010004HBJA`, named `Kaufmännische Berufsschule`. Retained as `ksoe-selected.gml`.
+- Source archive: https://opengeodata.lgl-bw.de/data/lod2/LoD2_32_535_5450_2_bw.zip
+- The detailed circular façade footprint comes directly from the survey. The supplied LoD2 shell is flat-roofed, height 11.97 metres; it does not capture the complex upper roof or open ground-floor undercroft.
+- [Architectural record and photographs, Architektenkammer Baden-Württemberg](https://www.akbw.de/baukultur/beispielhaftes-bauen/datenbank-beispielhaftes-bauen/beispielhaftes-bauen/objekt/kaufmaennische-schule-mit-sporthalle-277).
+- [Current school façade photograph](https://www.ksoe.de/images/IMG_6145.JPG).
+- Raised wing, support columns, inclined roof, roof-edge sunshades, gallery rails, curtain-wall grid and spiral staircase are photo-informed additions. Their exact locations, counts and dimensions are approximate. The separate sports hall is not included.
+
+## Rossall School
+
+Address: Broadway, Fleetwood, Lancashire FY7 8JW. [Official location page](https://www.rossall.org.uk/location).
+
+- Footprints: © OpenStreetMap contributors. Retained API response: `rossall-osm.json`. Retrieved from https://api.openstreetmap.org/api/0.6/map.json?bbox=-3.048,53.8948,-3.043,53.8970
+- Selected historic ensemble: ways `168808357`, `168808360`, `168808571`, `168808574`. The broader modern campus, playing fields and minor outbuildings are not included.
+- Actual roof elevations: 1m DSM and DTM from Barbedo et al. (2026), *Merged LiDAR based Digital Terrain Model (DTM) and Digital Surface Model (DSM) for England and Wales*, NERC EDS Environmental Information Data Centre. https://doi.org/10.5285/34443359-64c0-4909-9f27-bb5d47f1153f
+- Data originated from Environment Agency surveys collected no later than 2022; publication in 2026 is not a 2026 site survey. The two retained TIFFs are small spatial subsets of the cloud-optimized national files, in EPSG:27700.
+- The source TIFF integer elevations lack explicit scale metadata. Division by 1000 is used, consistent with millimetre values and local ground elevations of approximately 4–11 metres. This scale interpretation is a remaining verification limitation.
+- Roof planes are fitted with seeded RANSAC, then clipped to actual footprint polygons. The 1m raster, roof-plane simplification, footprint alignment, eave sampling, and occasional vegetation contamination impose limits; the low fit residual is not a statement of overall building accuracy.
+- Entrance turret coordinates and peaks are matched to local LiDAR maxima. Their octagonal/conical profiles, entry arch and façade windows are interpreted from photographs. Interior openings, fine tracery, roof ornaments and some chimneys are not measured.
+- [Official aerial photograph](https://images.squarespace-cdn.com/content/v1/674e026f2e3d592ae64503b6/1736167252360-0AUW7MIEZ69HLOAL17QO/Copy-of-Rossall-Drone-Still-G2-1-1024x576.jpg).
+- [Official campus map](https://www.rossall.org.uk/s/Rossall-Map.pdf).
+- [Historic England north range description](https://historicengland.org.uk/listing/the-list/list-entry/1072423), [west range](https://historicengland.org.uk/listing/the-list/list-entry/1072425), [chapel](https://historicengland.org.uk/listing/the-list/list-entry/1362162).
+
+## Attribution and licensing
+
+German shells: © Landesamt für Geoinformation und Landentwicklung Baden-Württemberg (LGL), 2026. [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Sources transformed into local coordinates, triangulated, and supplemented with interpreted details. [LGL open-data information](https://www.lgl-bw.de/Produkte/Open-Data/).
+
+Rossall footprints: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Derived footprint/geometry data is available with the retained source and rebuild script under the same database licence.
+
+Elevation data: Environment Agency and UK Centre for Ecology & Hydrology / NERC EIDC, [Open Government Licence 3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Citation: Barbedo, R.; Chambers, L.; Tso, C.M.; Cooper, H.; Smith, R.; Barr, A.; Samreen, F.; Brown, M.; Rudd, A.; Fry, M. (2026). DOI above.
+
+Photographs were consulted as references and are not bundled or redistributed in the site. They retain their respective owners' rights.
+
+## Rebuilding
+
+Install Python dependencies from `scripts/buildings/requirements.txt`, then run `python scripts/buildings/rebuild.py`. All retained inputs are local; rebuilding needs no external services. Generated meshes live in `public/models/`; shells, outline edges and interpreted façade lines are stored separately. The renderer fetches assets independently and does not bundle them into the application JavaScript.
