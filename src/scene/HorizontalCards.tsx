@@ -35,7 +35,8 @@ export function HorizontalCards({
   viewportRef: RefObject<HTMLDivElement | null>;
 }) {
   return (
-    <section className="horizontal-scroll" ref={sectionRef}>
+    <section id="journey" aria-label="Education" className="horizontal-scroll" ref={sectionRef}>
+      <p className="section-label">The journey so far <span>01 — 03</span></p>
       <div className="horizontal-scroll__viewport" ref={viewportRef}>
         <div className="horizontal-scroll__track" ref={trackRef}>
           {cards.map((card) => (

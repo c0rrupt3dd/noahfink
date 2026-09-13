@@ -276,3 +276,62 @@ body {
   line-height: 1.5;
   color: #111111;
 }
+
+/* Keep the horizon contained and let the story follow the browser's native scroll. */
+.hero { height: 88svh; min-height: 34rem; overflow: hidden; }
+.intro { overflow: hidden; }
+.navy-glow { height: 11rem; opacity: 1; }
+.navy-glow__blob {
+  background: radial-gradient(ellipse at 50% 100%, #b7d3ff 0%, #537bc6 18%, #172e59 42%, transparent 70%);
+  filter: blur(22px);
+}
+.name-reveal__stage { transform: none; text-align: center; }
+.name-reveal__description {
+  margin-top: 1.7rem; font-family: var(--font-manrope);
+  font-size: clamp(0.95rem, 2vw, 1.1rem); line-height: 1.6;
+  color: #aaa9a6; letter-spacing: 0.01em;
+}
+.journey-link {
+  position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+  z-index: 11; color: #d0d8e7; font: 0.8rem var(--font-manrope);
+  text-decoration: none; white-space: nowrap; padding: 0.75rem;
+}
+.journey-link span { margin-left: 1rem; }
+.journey-link:hover { color: #fff; }
+.journey-link:focus-visible { outline: 2px solid #b7d3ff; outline-offset: 4px; }
+.horizontal-scroll {
+  height: auto; min-height: 0; margin: 0; overflow: visible;
+  padding: 3rem clamp(1.25rem, 6vw, 6rem) 5rem; scroll-margin-top: 1rem;
+}
+.section-label {
+  max-width: 70rem; margin: 0 auto 1.5rem; display: flex;
+  justify-content: space-between; color: #aaa9a6;
+  font: 0.8rem var(--font-manrope); letter-spacing: 0.04em;
+}
+.section-label span { color: #757b88; }
+.horizontal-scroll__viewport, .horizontal-scroll__track {
+  display: block; height: auto; will-change: auto;
+}
+.horizontal-scroll__track { max-width: 70rem; margin: auto; }
+.horizontal-scroll__slide { width: 100%; height: auto; padding: 0; margin-bottom: 1.5rem; }
+.horizontal-scroll__card {
+  height: clamp(26rem, 65vh, 35rem); background: #b6b7b4;
+  border-radius: 1rem; overflow: hidden;
+}
+.horizontal-scroll__card-year { color: #45494c; }
+.horizontal-scroll__card-title { max-width: 23ch; position: relative; }
+.horizontal-scroll__card-subtitle, .horizontal-scroll__card-text { position: relative; }
+.horizontal-scroll__card-visual { top: 2rem; right: 2rem; width: min(48%, 24rem); }
+.horizontal-scroll__card-visual--rossall { width: min(52%, 27rem); }
+@media (max-width: 600px) {
+  .hero { min-height: 30rem; }
+  .horizontal-scroll { padding-top: 2rem; }
+  .horizontal-scroll__card { height: 31rem; }
+  .horizontal-scroll__card-visual, .horizontal-scroll__card-visual--rossall {
+    top: 3rem; right: 1rem; width: 75%; max-height: 16rem;
+  }
+  .horizontal-scroll__card-title { font-size: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grain { animation: none; }
+}

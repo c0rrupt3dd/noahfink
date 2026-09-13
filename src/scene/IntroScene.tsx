@@ -1,24 +1,10 @@
 import { useEffect, useRef } from "react";
 import { createIntroTimeline } from "../lib/introTimeline";
-import {
-  createCardApproachParallax,
-  refreshCardApproachParallax,
-} from "../lib/cardApproachParallax";
-import {
-  createHorizontalScroll,
-  refreshHorizontalScroll,
-} from "../lib/horizontalScroll";
-import {
-  createScrollReveal,
-  refreshScrollReveal,
-} from "../lib/scrollReveal";
-import { initSmoothScroll, refreshSmoothScroll } from "../lib/smoothScroll";
 import { HorizontalCards } from "./HorizontalCards";
 import { NameReveal } from "./NameReveal";
 import { NavyGlow } from "./NavyGlow";
 
 export function IntroScene() {
-  const heroRef = useRef<HTMLElement>(null);
   const navyGlowRef = useRef<HTMLDivElement>(null);
   const nameStageRef = useRef<HTMLDivElement>(null);
   const horizontalSectionRef = useRef<HTMLElement>(null);
@@ -26,71 +12,22 @@ export function IntroScene() {
   const horizontalTrackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const hero = heroRef.current;
     const navyGlow = navyGlowRef.current;
     const navyBlob = navyGlow?.querySelector<HTMLElement>(".navy-glow__blob");
-    const nameStage = nameStageRef.current;
-    const horizontalSection = horizontalSectionRef.current;
-    const horizontalViewport = horizontalViewportRef.current;
-    const horizontalTrack = horizontalTrackRef.current;
-
-    if (
-      !hero ||
-      !navyGlow ||
-      !navyBlob ||
-      !nameStage ||
-      !horizontalSection ||
-      !horizontalViewport ||
-      !horizontalTrack
-    ) {
-      return;
-    }
-
-    const cleanupSmoother = initSmoothScroll();
-
-    const introTimeline = createIntroTimeline({
-      nameLayer: nameStage,
-      navyGlow,
-      navyBlob,
-    });
-
-    const cleanupScroll = createScrollReveal({
-      hero,
-      navyGlow,
-    });
-
-    const cleanupHorizontal = createHorizontalScroll({
-      section: horizontalSection,
-      track: horizontalTrack,
-    });
-
-    const cleanupCardParallax = createCardApproachParallax({
-      section: horizontalSection,
-      viewport: horizontalViewport,
-    });
-
-    requestAnimationFrame(() => {
-      refreshSmoothScroll();
-      refreshScrollReveal();
-      refreshHorizontalScroll();
-      refreshCardApproachParallax();
-    });
-
-    return () => {
-      introTimeline.kill();
-      cleanupScroll();
-      cleanupHorizontal();
-      cleanupCardParallax();
-      cleanupSmoother();
-    };
+    const nameLayer = nameStageRef.current;
+    if (!navyGlow || !navyBlob || !nameLayer ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timeline = createIntroTimeline({ nameLayer, navyGlow, navyBlob });
+    return () => { timeline.kill(); };
   }, []);
 
   return (
-    <>
-      <section className="hero" ref={heroRef}>
+    <main>
+      <section className="hero">
         <div className="intro">
           <NavyGlow ref={navyGlowRef} />
           <NameReveal stageRef={nameStageRef} />
+          <a className="journey-link" href="#journey">A little of my story <span aria-hidden="true">↓</span></a>
           <div className="grain" aria-hidden />
         </div>
       </section>
@@ -99,6 +36,6 @@ export function IntroScene() {
         viewportRef={horizontalViewportRef}
         trackRef={horizontalTrackRef}
       />
-    </>
+    </main>
   );
 }
