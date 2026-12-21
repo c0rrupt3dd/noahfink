@@ -1,5 +1,4 @@
-"""Rebuild school meshes from retained survey sources; all output units are metres.
-Run with numpy, shapely >=2.1, scipy, rasterio and pyproj installed.
+"""Build solid school models from retained survey sources; all units are metres.
 See sources/buildings/README.md for provenance and fidelity limits.
 """
 from pathlib import Path
@@ -7,290 +6,401 @@ import json
 import math
 import xml.etree.ElementTree as ET
 import numpy as np
-import rasterio
-from rasterio.features import shapes
-from scipy.ndimage import median_filter
-from shapely.geometry import Polygon, shape, Point
-from shapely import constrained_delaunay_triangles, contains_xy
-from pyproj import Transformer
+from shapely.geometry import LineString, Polygon, box
+from shapely.ops import unary_union
+from shapely import constrained_delaunay_triangles
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'sources/buildings'
 OUTPUT = ROOT / 'public/models'
 
+
+def polygons(geometry):
+    return [g for g in getattr(geometry, 'geoms', [geometry]) if g.geom_type == 'Polygon' and g.area > .01]
+
+
+def newell(ring):
+    p = np.asarray(ring, float)
+    p = p - p[0]
+    normal = np.cross(p, np.roll(p, -1, axis=0)).sum(axis=0)
+    length = np.linalg.norm(normal)
+    return normal / length if length > 1e-9 else normal
+
+
 class Model:
     def __init__(self, name):
         self.name = name
-        self.faces, self.outlines, self.details = [], [], []
-        self.edge_keys = set()
+        self.solid, self.glass = [], []
 
-    def line(self, a, b, detail=False):
-        if np.linalg.norm(np.array(a) - b) < .025:
-            return
-        if not detail:
-            key = tuple(sorted(tuple(round(float(v), 2) for v in p) for p in [a, b]))
-            if key in self.edge_keys:
-                return
-            self.edge_keys.add(key)
-        (self.details if detail else self.outlines).extend([*a, *b])
+    def quad(self, a, b, c, d, target=None):
+        (self.solid if target is None else target).extend([*a, *b, *c, *a, *c, *d])
 
-    def surface(self, rings, outline=True):
-        # Project onto the dominant plane for concave polygons and holes.
-        p = np.asarray(rings[0])
-        normal = np.zeros(3)
-        for a, b in zip(p, np.roll(p, -1, axis=0)):
-            normal += np.cross(a, b)
+    def surface(self, rings, target=None):
+        target = self.solid if target is None else target
+        p = np.asarray(rings[0], float)
+        normal = newell(rings[0])
         drop = int(np.argmax(np.abs(normal)))
-        axes = [a for a in range(3) if a != drop]
         if abs(normal[drop]) < 1e-8:
             return
+        axes = [a for a in range(3) if a != drop]
         poly = Polygon([[v[a] for a in axes] for v in rings[0]],
-                       [[[v[a] for a in axes] for v in ring] for ring in rings[1:]])
-        if not poly.is_valid:
-            poly = poly.buffer(0)
-        def lift(xy):
-            v = np.zeros(3)
-            v[axes] = xy
-            v[drop] = p[0, drop] - sum(normal[a] * (v[a] - p[0, a]) for a in axes) / normal[drop]
-            return v.tolist()
-        for tri in constrained_delaunay_triangles(poly).geoms:
-            for xy in list(tri.exterior.coords)[:3]:
-                self.faces.extend(lift(xy))
-        if outline:
-            for ring in rings:
-                for a, b in zip(ring, ring[1:] + ring[:1]):
-                    self.line(a, b)
+                       [[[v[a] for a in axes] for v in ring] for ring in rings[1:]]).buffer(0)
+        for part in polygons(poly):
+            for tri in constrained_delaunay_triangles(part).geoms:
+                for xy in list(tri.exterior.coords)[:3]:
+                    v = np.zeros(3)
+                    v[axes] = xy
+                    v[drop] = p[0, drop] - sum(normal[a] * (v[a] - p[0, a]) for a in axes) / normal[drop]
+                    target.extend(v.tolist())
 
-    def wall_details(self, ring, style, ground=0):
-        # Photo-informed facade treatment. These lines are deliberately separate
-        # from the measured shell and are not a surveyed window inventory.
-        ys = [p[1] for p in ring]
-        lo, hi = min(ys), max(ys)
-        base_points = [p for p in ring if abs(p[1] - lo) < .05]
-        if len(base_points) < 2:
-            return
-        a, b = max(((a,b) for a in base_points for b in base_points),
-                   key=lambda pair: np.linalg.norm(np.array(pair[0]) - pair[1]))
-        length = math.hypot(b[0]-a[0], b[2]-a[2])
-        if length < 2 or hi-lo < 2:
-            return
-        ux, uz = (b[0]-a[0])/length, (b[2]-a[2])/length
-        def pt(t,y): return [a[0]+ux*t, y, a[2]+uz*t]
-        floor = 3.48 if style == 'jkg' else 3.75 if style == 'ksoe' else 3.4
-        if style == 'ksoe':
-            # Curtain wall mullions and transoms, not gothic punched windows.
-            bays = max(1, round(length/1.65))
-            for i in range(1,bays): self.line(pt(length*i/bays,lo+.3),pt(length*i/bays,hi-.2),True)
-            for y in np.arange(ground+.55, hi-.2, floor/2):
-                if y>lo+.1: self.line(pt(0,y),pt(length,y),True)
-            return
-        step = 3.25 if style == 'jkg' else 3.2
-        count = max(1, int((length-.8)/step))
-        width = min(2.65 if style == 'jkg' else 1.25, (length-.8)/count*.8)
-        for y in np.arange(ground+.9,hi-1.5,floor):
-            if y < lo+.4: continue
-            top = min(y+(2.0 if style=='jkg' else 1.9),hi-.55)
-            for i in range(count):
-                c=length*(i+.5)/count;left=c-width/2;right=c+width/2
-                pts=[pt(left,y),pt(right,y),pt(right,top),pt(left,top)]
-                for v,w in zip(pts,pts[1:]+pts[:1]):self.line(v,w,True)
-                self.line(pt(c,y),pt(c,top),True)
-                if style=='jkg': self.line(pt(left,top-.45),pt(right,top-.45),True)
-                else:
-                    self.line(pt(left,top),pt(c,top+.4),True)
-                    self.line(pt(c,top+.4),pt(right,top),True)
-        if style=='jkg':
-            for y in np.arange(ground+floor,hi-.3,floor):
-                if y>lo: self.line(pt(0,y),pt(length,y),True)
+    def flat(self, poly, height):
+        for part in polygons(poly):
+            self.surface([[[x, height, z] for x, z in list(r.coords)[:-1]]
+                          for r in [part.exterior, *part.interiors]])
 
-    def column(self, x, z, bottom, top, radius=.3, sides=8, cap=0):
-        ring=[[x+radius*math.cos(i*2*math.pi/sides),bottom,z+radius*math.sin(i*2*math.pi/sides)] for i in range(sides)]
-        for a,b in zip(ring,ring[1:]+ring[:1]):
-            self.surface([[a,b,[b[0],top,b[2]],[a[0],top,a[2]]]])
-        top_ring=[[a[0],top,a[2]] for a in ring]
-        if cap:
-            for a,b in zip(top_ring,top_ring[1:]+top_ring[:1]):self.surface([[a,b,[x,top+cap,z]]])
-        else:self.surface([top_ring])
+    def prism(self, poly, bottom, top):
+        self.flat(poly, top)
+        for part in polygons(poly):
+            for r in [part.exterior, *part.interiors]:
+                for a, b in zip(r.coords, r.coords[1:]):
+                    self.quad([a[0], bottom, a[1]], [b[0], bottom, b[1]], [b[0], top, b[1]], [a[0], top, a[1]])
 
-    def ksoe_shades(self, ring, ground):
-        low=min(p[1] for p in ring);high=max(p[1] for p in ring)
-        bottom=[p for p in ring if abs(p[1]-low)<.05]
-        if len(bottom)<2:return
-        a,b=bottom[:2];av=np.array([a[0],a[2]]);bv=np.array([b[0],b[2]])
-        mid=(av+bv)/2;centre=np.array([535795.5,-5450495.0]);radial=mid-centre
-        radius=np.linalg.norm(radial)
-        if not (37<radius<43):return
-        length=np.linalg.norm(bv-av)
-        if length<1:return
-        normal=radial/radius
-        def pt(q,y,offset=0):return [q[0]+normal[0]*offset,y,q[1]+normal[1]*offset]
-        for j in range(max(1,round(length/3.5))):
-            count=max(1,round(length/3.5));u=av+(bv-av)*(j+.05)/count;v=av+(bv-av)*(j+.95)/count
-            self.surface([[pt(u,high),pt(v,high),pt(v,high+.75,2),pt(u,high+.75,2)]])
-            for t in [.25,.5,.75]:
-                q=u+(v-u)*t;self.line(pt(q,high),pt(q,high+.75,2),True)
-        for level in [ground+4,ground+7.8]:
-            if level<low:continue
-            self.line(pt(av,level,1),pt(bv,level,1))
-            self.line(pt(av,level+1,1),pt(bv,level+1,1),True)
-            self.line(pt(av,level,1),pt(av,level+1,1),True)
+    def wall(self, ring, normal, layout, depth=.35, mullions=1, blocked=None):
+        """Vertical wall with recessed openings. layout(length, low, high) yields t0, t1, y0, y1."""
+        low, high = min(p[1] for p in ring), max(p[1] for p in ring)
+        base = [p for p in ring if p[1] - low < .05]
+        if len(base) < 2:
+            return self.surface([ring])
+        a, b = max(((a, b) for a in base for b in base), key=lambda q: math.dist(q[0], q[1]))
+        length = math.hypot(b[0] - a[0], b[2] - a[2])
+        if length < .05:
+            return
+        ux, uz = (b[0] - a[0]) / length, (b[2] - a[2]) / length
+        nx, nz = normal[0], normal[2]
+
+        def pt(t, y, inset=0):
+            return [a[0] + ux * t - nx * inset, y, a[2] + uz * t - nz * inset]
+
+        face = Polygon([((p[0] - a[0]) * ux + (p[2] - a[2]) * uz, p[1]) for p in ring]).buffer(0)
+        safe = face.buffer(-.04, join_style='mitre')
+        for t0, t1, y0, y1 in layout(length, low, high):
+            hole = box(t0, y0, t1, y1)
+            if t1 - t0 < .3 or y1 - y0 < .3 or not safe.contains(hole):
+                continue
+            p, q = pt(t0, 0, -.1), pt(t1, 0, -.1)
+            if blocked is not None and blocked.intersects(LineString([(p[0], p[2]), (q[0], q[2])]).buffer(.25)):
+                continue
+            face = face.difference(hole)
+            corners = [(t0, y0), (t1, y0), (t1, y1), (t0, y1)]
+            for c, d in zip(corners, corners[1:] + corners[:1]):
+                self.quad(pt(*c), pt(*d), pt(*d, depth), pt(*c, depth))
+            self.quad(*[pt(*c, depth) for c in corners], target=self.glass)
+            for i in range(1, mullions + 1):
+                t = t0 + (t1 - t0) * i / (mullions + 1)
+                self.quad(*[pt(*c, depth - .12) for c in
+                            [(t - .06, y0), (t + .06, y0), (t + .06, y1), (t - .06, y1)]])
+        for part in polygons(face):
+            self.surface([[pt(*c) for c in list(r.coords)[:-1]] for r in [part.exterior, *part.interiors]])
+
+    def column(self, x, z, bottom, top, radius=.3, sides=16, cap=0):
+        ring = [[x + radius * math.cos(i * 2 * math.pi / sides), z + radius * math.sin(i * 2 * math.pi / sides)]
+                for i in range(sides)]
+        self.prism(Polygon(ring), bottom, top)
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            if cap:
+                grow = lambda p: [x + (p[0] - x) * 1.2, top, z + (p[1] - z) * 1.2]
+                self.solid.extend([*grow(a), *grow(b), x, top + cap, z])
 
     def save(self, provenance):
-        coords=np.array(self.faces).reshape(-1,3)
-        center=(coords.min(axis=0)+coords.max(axis=0))/2
-        center[1]=coords[:,1].min()
-        for attr in ['faces','outlines','details']:
-            v=np.array(getattr(self,attr)).reshape(-1,3)-center
-            setattr(self,attr,np.round(v,3).reshape(-1).tolist())
-        result={'id':self.name,'units':'metres','provenance':provenance,
-                'faces':self.faces,'outlines':self.outlines,'details':self.details}
-        (OUTPUT/(self.name+'.json')).write_text(json.dumps(result,separators=(',',':'))+'\n')
-        print(self.name, 'triangles',len(self.faces)//9,'outline segments',len(self.outlines)//6,
-              'detail segments',len(self.details)//6, 'size', np.round(coords.max(axis=0)-coords.min(axis=0),2),flush=True)
+        coords = np.array(self.solid).reshape(-1, 3)
+        center = (coords.min(axis=0) + coords.max(axis=0)) / 2
+        center[1] = coords[:, 1].min()
+        result = {'id': self.name, 'units': 'metres', 'provenance': provenance}
+        for key in ['solid', 'glass']:
+            result[key] = np.round(np.array(getattr(self, key)).reshape(-1, 3) - center, 2).reshape(-1).tolist()
+        (OUTPUT / (self.name + '.json')).write_text(json.dumps(result, separators=(',', ':')) + '\n')
+        print(self.name, 'triangles', (len(self.solid) + len(self.glass)) // 9,
+              'size', np.round(np.ptp(coords, axis=0), 1), flush=True)
 
 
-def german(name):
-    root=ET.parse(SOURCE/(name+'-selected.gml')).getroot()
-    model=Model(name)
-    points=[list(map(float,p.text.split())) for p in root.findall('.//{*}GroundSurface//{*}posList')]
-    ground=min(v for p in points for v in p[2::3])
-    for kind in ['GroundSurface','RoofSurface','WallSurface']:
-        for surface in root.findall('.//{*}'+kind):
+def survey(name):
+    """Yield (kind, rings) from CityGML in x east, y up, z south."""
+    root = ET.parse(SOURCE / (name + '-selected.gml')).getroot()
+    result = []
+    for kind in ['GroundSurface', 'RoofSurface', 'WallSurface']:
+        for surface in root.findall('.//{*}' + kind):
             for polygon in surface.findall('.//{*}Polygon'):
-                rings=[]
+                rings = []
                 for pos in polygon.findall('.//{*}posList'):
-                    v=list(map(float,pos.text.split()));ring=[[v[i],v[i+2],-v[i+1]] for i in range(0,len(v),3)]
-                    if ring[0]==ring[-1]:ring.pop()
-                    rings.append(ring)
+                    v = list(map(float, pos.text.split()))
+                    ring = [[v[i], v[i + 2], -v[i + 1]] for i in range(0, len(v), 3)]
+                    rings.append(ring[:-1] if ring[0] == ring[-1] else ring)
                 if rings:
-                    if name=='ksoe' and kind=='GroundSurface':continue
-                    if name=='ksoe' and kind=='WallSurface':
-                        mid=np.mean(rings[0],axis=0)
-                        # Raised curved wing visible in AKBW courtyard photographs.
-                        if mid[2] < -5450510 and mid[0]<535829:
-                            rings[0]=[[x,max(y,ground+3.8),z] for x,y,z in rings[0]]
-                        model.ksoe_shades(rings[0],ground)
-                    model.surface(rings,kind!='GroundSurface')
-                    if kind=='WallSurface':model.wall_details(rings[0],name,ground)
-    if name=='ksoe':
-        # Photo-derived columns follow the footprint's circular classroom wing.
-        for angle in np.linspace(35,118,8):
-            theta=math.radians(angle);x=535795.5+35*math.cos(theta);z=-(5450495+35*math.sin(theta))
-            model.column(x,z,ground,ground+3.8,.35)
-        # The large inclined roof over the triangular multipurpose space.
-        model.surface([[[535780,ground+12.1,-5450482],[535807,ground+12.1,-5450464],
-                        [535825,ground+16,-5450490]]])
-        # External helical escape stair, visible on the school's current photo.
-        cx,cz=535837,-5450485
-        model.column(cx,cz,ground,ground+8,.14)
-        last=None
-        for i in range(49):
-            angle=i/48*math.pi*4;h=ground+i/48*8
-            a=[cx+.2*math.cos(angle),h,cz+.2*math.sin(angle)]
-            b=[cx+1.8*math.cos(angle),h,cz+1.8*math.sin(angle)]
-            model.line(a,b,True)
-            rail=[b[0],h+1,b[2]]
-            model.line(b,rail,True)
-            if last:model.line(last,rail,True)
-            last=rail
-    model.save({'geometry':'LGL Baden-Württemberg LoD2 2026; CityGML building '+root.attrib['{http://www.opengis.net/gml}id'],
-                'facade':'Photo-informed line details; window positions are not surveyed.',
-                'license':'Datenlizenz Deutschland Namensnennung 2.0',
-                'accuracy':'Survey-derived generalized building shell, not a complete 1:1 architectural model.'})
+                    result.append((kind, rings))
+    ground = min(p[1] for kind, rings in result if kind == 'GroundSurface' for p in rings[0])
+    return root.attrib['{http://www.opengis.net/gml}id'], ground, result
+
+
+def plan(rings):
+    return Polygon([(p[0], p[2]) for p in rings[0]], [[(p[0], p[2]) for p in r] for r in rings[1:]]).buffer(0)
+
+
+def parapet_roof(model, rings, rim=.45, drop=.55):
+    """Flat roof set below a parapet that keeps the surveyed roof height."""
+    outer = plan(rings)
+    inner = outer.buffer(-rim, join_style='mitre')
+    normal, origin = newell(rings[0]), rings[0][0]
+
+    def height(x, z):
+        return origin[1] - (normal[0] * (x - origin[0]) + normal[2] * (z - origin[2])) / normal[1]
+
+    def lift(poly, offset):
+        for part in polygons(poly):
+            model.surface([[[x, height(x, z) - offset, z] for x, z in list(r.coords)[:-1]]
+                           for r in [part.exterior, *part.interiors]])
+
+    lift(outer.difference(inner), 0)
+    lift(inner, drop)
+    for part in polygons(inner):
+        for a, b in zip(part.exterior.coords, part.exterior.coords[1:]):
+            ha, hb = height(*a), height(*b)
+            model.quad([a[0], ha - drop, a[1]], [b[0], hb - drop, b[1]], [b[0], hb, b[1]], [a[0], ha, a[1]])
+
+
+GERMAN = {'geometry': 'LGL Baden-Württemberg LoD2 2026; CityGML building ',
+          'facade': 'Openings and roof details interpreted from photographs; positions are not surveyed.',
+          'license': 'Datenlizenz Deutschland Namensnennung 2.0',
+          'accuracy': 'Survey-derived generalized building shell, not a complete 1:1 architectural model.'}
+
+
+def jkg():
+    gml_id, ground, surfaces = survey('jkg')
+    model = Model('jkg')
+
+    def windows(length, low, high):
+        step = 3.1
+        count = int((length - 1.2) / step)
+        start = (length - count * step) / 2
+        y = ground + .9
+        while y + 1.9 < high - .7:
+            for i in range(count):
+                if count < 4 or i % 4 != 3:
+                    yield start + i * step + .12, start + (i + 1) * step - .12, y, y + 1.9
+            y += 3.48
+
+    for kind, rings in surfaces:
+        if kind == 'RoofSurface':
+            parapet_roof(model, rings)
+        elif kind == 'WallSurface':
+            model.wall(rings[0], newell(rings[0]), windows)
+    model.save({**GERMAN, 'geometry': GERMAN['geometry'] + gml_id})
+
+
+def ksoe():
+    gml_id, ground, surfaces = survey('ksoe')
+    model = Model('ksoe')
+    centre = np.array([535795.5, -5450495.0])
+    lifted = box(535700, -5450600, 535829, -5450510)
+
+    def bands(length, low, high):
+        bays = max(1, round(length / 1.65))
+        for y0, y1 in [(.35, 3.3), (4.75, 7.25), (8.6, 11.25)]:
+            for i in range(bays):
+                yield length * i / bays + .07, length * (i + 1) / bays - .07, ground + y0, ground + y1
+
+    for kind, rings in surfaces:
+        if kind == 'GroundSurface':
+            # The north wing stands on columns, so it needs an underside.
+            under = plan(rings).intersection(lifted)
+            model.flat(under, ground + 3.8)
+            for edge in [LineString([(535700, -5450510), (535829, -5450510)]),
+                         LineString([(535829, -5450510), (535829, -5450600)])]:
+                cut = edge.intersection(plan(rings))
+                for part in getattr(cut, 'geoms', [cut]):
+                    if part.length > .1:
+                        a, b = part.coords[0], part.coords[-1]
+                        model.quad([a[0], ground, a[1]], [b[0], ground, b[1]],
+                                   [b[0], ground + 3.8, b[1]], [a[0], ground + 3.8, a[1]])
+        elif kind == 'RoofSurface':
+            parapet_roof(model, rings, .35, .4)
+        else:
+            ring = rings[0]
+            mid = np.mean(ring, axis=0)
+            if mid[2] < -5450510 and mid[0] < 535829:
+                ring = [[x, max(y, ground + 3.8), z] for x, y, z in ring]
+            model.wall(ring, newell(ring), bands, depth=.3, mullions=0)
+            radial = mid[[0, 2]] - centre
+            radius = np.linalg.norm(radial)
+            if 37 < radius < 43:
+                # Outer sunshade blades at the roof edge and above the first floor.
+                low = min(p[1] for p in ring)
+                base = [p for p in ring if p[1] - low < .05]
+                a, b = max(((a, b) for a in base for b in base), key=lambda q: math.dist(q[0], q[1]))
+                out = [np.array([p[0], p[2]]) - centre for p in (a, b)]
+                blade = lambda r0, r1: Polygon([centre + out[0] * r0, centre + out[1] * r0,
+                                                centre + out[1] * r1, centre + out[0] * r1]).buffer(0)
+                model.prism(blade(1, 1.045), ground + 11.6, ground + 11.75)
+                model.prism(blade(1, 1.022), ground + 7.9, ground + 8.02)
+    for angle in np.linspace(35, 118, 8):
+        theta = math.radians(angle)
+        model.column(535795.5 + 35 * math.cos(theta), -(5450495 + 35 * math.sin(theta)), ground, ground + 3.8, .4)
+    # Inclined roof slab over the triangular central hall.
+    slab = [[535780, 12.4, -5450482], [535807, 12.4, -5450464], [535825, 16.3, -5450490]]
+    top = [[x, ground + y, z] for x, y, z in slab]
+    bottom = [[x, y - .5, z] for x, y, z in top]
+    model.surface([top])
+    model.surface([bottom])
+    for i in range(3):
+        j = (i + 1) % 3
+        model.quad(bottom[i], bottom[j], top[j], top[i])
+        wall = [[p[0] + (535804 - p[0]) * .12, p[1], p[2] + (-5450479 - p[2]) * .12] for p in (bottom[i], bottom[j])]
+        model.quad([wall[0][0], ground + 11.4, wall[0][2]], [wall[1][0], ground + 11.4, wall[1][2]],
+                   wall[1], wall[0], target=model.glass)
+    model.save({**GERMAN, 'geometry': GERMAN['geometry'] + gml_id})
+
+
+# Rossall's ranges as gabled volumes: ridge start, ridge end, width, eave, ridge height.
+# Local metres are OSGB easting - 331000 and northing - 444000. Positions and
+# heights are read from the 1 m LiDAR surface model, not from drawings.
+RANGES = [
+    ((382, 958.5), (375, 868), 11.5, 16.3, 20.8),
+    ((346.5, 870), (396, 865.8), 13, 18, 23.2),
+    ((399.8, 874), (398.7, 858.3), 9.5, 14.5, 18.6),
+    ((380, 947.6), (447, 944), 12, 14.8, 19.3),
+    ((446, 943.8), (475, 941.8), 10.5, 14.3, 18.6),
+    ((473, 939), (499, 937.6), 9.5, 14.2, 18.1),
+    ((495.6, 943), (481.6, 835), 11.5, 14.5, 18.5),
+    ((481, 839.6), (511, 837.2), 9.5, 14.3, 18.4),
+    ((509.8, 834.5), (512.6, 866.5), 9.5, 14.3, 18),
+    ((465, 866), (461, 821), 15.5, 12, 18.3),
+    ((431.5, 899.6), (455.6, 897.8), 8.6, 10.6, 16),
+    ((352.4, 910), (351.2, 890.5), 8.5, 10.6, 13.8),
+    ((519.5, 898), (517, 868), 9, 9.6, 13.2),
+]
+CROSS_GABLES = [
+    ((363.8, 868), (363.2, 860.8), 7, 18, 22.6),
+    ((408.7, 952.6), (407.8, 939), 5, 14.8, 19),
+    ((446.8, 951.6), (445.9, 936.3), 5.5, 14.8, 19.2),
+    ((474.5, 946.2), (473.6, 933.6), 6.5, 14.4, 18.8),
+    ((395.5, 947), (394.8, 939.7), 5, 14.8, 18.4),
+    ((427, 945), (426.4, 937.9), 5, 14.8, 18.4),
+    ((378.5, 913), (369.5, 913.6), 5.5, 16, 19.6),
+    ((378, 905.5), (369, 906.1), 5.5, 16, 19.6),
+    ((376, 880.5), (367.5, 881.1), 6, 16, 19.8),
+    ((379, 925), (386, 924.5), 5, 16, 19.6),
+    ((377, 893), (383.8, 892.5), 5, 16, 19.6),
+    ((490.5, 905.5), (498, 904.9), 6, 14.4, 18),
+    ((487, 882), (494.5, 881.4), 6, 14.4, 18),
+    ((486, 872), (478.7, 872.6), 6, 14.4, 18),
+    ((489, 895), (482, 895.6), 6, 14.4, 18),
+    ((484, 856), (491.3, 855.4), 6, 14.4, 18),
+]
+FLAT_BLOCKS = [
+    ((347.5, 922), 11.5, 24, 10.6, 4), ((472.5, 848), 6, 32, 9.6, 0), ((495.5, 871), 4.5, 15, 11, 0),
+    ((425.3, 902.4), 8, 12, 9.6, 0), ((507.5, 893), 11, 18, 10.8, 0),
+]
+CHIMNEYS = [
+    (380.8, 941), (379.2, 919), (377.8, 899), (376.2, 878), (353, 869.4), (376, 867.5), (389, 866.4),
+    (402, 946.4), (418, 945.6), (436, 944.6), (460, 942.9), (487, 938.2), (494.4, 933), (489.4, 899),
+    (487, 877), (484.9, 860), (483, 846), (497, 838.3), (511.2, 850),
+]
 
 
 def rossall():
-    data=json.loads((SOURCE/'rossall-osm.json').read_text())
-    nodes={e['id']:e for e in data['elements'] if e['type']=='node'}
-    tr=Transformer.from_crs(4326,27700,always_xy=True)
-    # Main historic ensemble, including the separate chapel and inner library.
-    ids={168808357,168808360,168808571,168808574}
-    ways=[e for e in data['elements'] if e['type']=='way' and e['id'] in ids]
-    model=Model('rossall')
-    with rasterio.open(SOURCE/'rossall-dsm.tif') as ds,rasterio.open(SOURCE/'rossall-dtm.tif') as dt:
-        # Dataset integer elevations are stored in millimetres; see source notes.
-        raw=ds.read(1).astype(float)/1000;terrain=dt.read(1).astype(float)/1000
-        rows,cols=np.indices(raw.shape);xx,yy=rasterio.transform.xy(ds.transform,rows,cols)
-        xx=np.array(xx).reshape(raw.shape);yy=np.array(yy).reshape(raw.shape)
-        rng=np.random.default_rng(1844)
-        for way in ways:
-            poly=Polygon([tr.transform(nodes[n]['lon'],nodes[n]['lat']) for n in way['nodes']]).buffer(0)
-            mask=contains_xy(poly,xx,yy)
-            base=float(np.median(terrain[mask]))
-            # Fit roof planes to the observed samples. No inherited hand-made blocks.
-            origin=np.array([poly.centroid.x,poly.centroid.y])
-            xy=np.column_stack((xx[mask],yy[mask]))-origin
-            heights=raw[mask]
-            design=np.column_stack((xy,np.ones(len(xy))))
-            remaining=np.ones(len(xy),bool);labels=np.full(len(xy),-1,dtype=int);planes=[]
-            for _ in range(50):
-                inds=np.flatnonzero(remaining)
-                if len(inds)<12:break
-                best=np.zeros(len(inds),bool)
-                # Fixed random seed makes the reconstruction reproducible.
-                for __ in range(170):
-                    sample=rng.choice(inds,3,replace=False)
-                    try:plane=np.linalg.solve(design[sample],heights[sample])
-                    except np.linalg.LinAlgError:continue
-                    if np.linalg.norm(plane[:2])>2.4:continue
-                    inliers=np.abs(design[inds]@plane-heights[inds])<.22
-                    if inliers.sum()>best.sum():best=inliers
-                if best.sum()<12:break
-                chosen=inds[best];plane=np.linalg.lstsq(design[chosen],heights[chosen],rcond=None)[0]
-                labels[chosen]=len(planes);planes.append(plane);remaining[chosen]=False
-            if not planes:raise ValueError('No roof planes recovered')
-            residual=np.abs(design@np.array(planes).T-heights[:,None])
-            labels[remaining]=residual[remaining].argmin(axis=1)
-            raster=np.full(raw.shape,-1,dtype=np.int32);raster[mask]=labels
-            filtered=median_filter(raster,size=3);raster[mask & (filtered>=0)]=filtered[mask & (filtered>=0)]
-            print('Rossall way',way['id'],'roof planes',len(planes),'median residual',round(float(np.median(residual.min(axis=1))),3),flush=True)
-            patches=[]
-            for geometry,label in shapes(raster,mask=mask,transform=ds.transform):
-                patch=shape(geometry).simplify(.65,preserve_topology=True).intersection(poly)
-                if patch.is_empty:continue
-                parts=list(patch.geoms) if hasattr(patch,'geoms') else [patch]
-                plane=planes[int(label)]
-                for part in parts:
-                    if part.geom_type!='Polygon' or part.area<.3:continue
-                    def lift(q):
-                        x,y=q;h=float(np.dot([x-origin[0],y-origin[1],1],plane));return [x,max(base+2,h),-y]
-                    rings=[[lift(q) for q in list(r.coords)[:-1]] for r in [part.exterior,*part.interiors]]
-                    model.surface(rings,outline=part.area>8)
-                    patches.append((part,plane))
-            # Walls follow the real footprint, with heights sampled just inside
-            # the roof edge rather than extending surrounding ground returns.
-            coords=list(poly.exterior.coords)
-            for a,b in zip(coords,coords[1:]):
-                av,bv=np.array(a),np.array(b);length=np.linalg.norm(bv-av)
-                if length<.1:continue
-                midpoint=(av+bv)/2;vec=bv-av;normal=np.array([-vec[1],vec[0]])/length
-                if not poly.contains(Point(*(midpoint+normal*.8))):normal=-normal
-                sample=midpoint+normal*1.3;r,c=ds.index(*sample);h=float(raw[r,c])
-                # Robust local median rejects isolated ground pixels at eaves.
-                vals=[]
-                for t in [.25,.5,.75]:
-                    q=av+(bv-av)*t+normal*1.3;rr,cc=ds.index(*q)
-                    if 0<=rr<raw.shape[0] and 0<=cc<raw.shape[1]:vals.append(raw[rr,cc])
-                h=max(base+2,float(np.median(vals)) if vals else h)
-                ring=[[a[0],base,-a[1]],[b[0],base,-b[1]],[b[0],h,-b[1]],[a[0],h,-a[1]]]
-                model.surface([ring]);model.wall_details(ring,'rossall',base)
-    # Four entrance turrets: XY locations and apex heights checked against
-    # LiDAR maxima; octagonal profiles and conical caps interpreted from aerial.
-    for x,y,apex in [(331486.5,444915.5,21.95),(331487.5,444922.5,21.96),
-                      (331499.5,444914.5,21.92),(331500.5,444921.5,23.16)]:
-        model.column(x,-y,6,apex-2.2,1.35,8,2.2)
-    # The main entry arch links the outer turret pair.
-    centre_y=444918.5
-    for x in [331499,331487]:
-        left=[x,6,-centre_y-2.2];right=[x,6,-centre_y+2.2]
-        shoulder_left=[x,10,-centre_y-2.2];shoulder_right=[x,10,-centre_y+2.2]
-        peak=[x,12,-centre_y]
-        for a,b in [(left,shoulder_left),(shoulder_left,peak),(peak,shoulder_right),(shoulder_right,right)]:model.line(a,b)
-    model.save({'geometry':'OpenStreetMap footprints and Environment Agency 1m LiDAR via NERC EIDC; roof planes fitted from observed elevations.',
-                'facade':'Photo-informed line details; hidden elevations and exact window positions are not surveyed.',
-                'license':'OSM ODbL 1.0; elevation data Open Government Licence 3.0',
-                'accuracy':'1m horizontal samples; generalized roof planes. Not a complete 1:1 architectural model.'})
+    model = Model('rossall')
+    ground = 5.5
+    footprint = {}
+    parts = [*RANGES, *CROSS_GABLES]
+    frames = []
+    for start, end, width, eave, ridge in parts:
+        a, b = np.array([start[0], -start[1]]), np.array([end[0], -end[1]])
+        along = (b - a) / np.linalg.norm(b - a)
+        side = np.array([-along[1], along[0]])
+        frames.append((a, b, along, side * width / 2, eave, ridge))
+        footprint[len(footprint)] = Polygon([a + side * width / 2, b + side * width / 2,
+                                             b - side * width / 2, a - side * width / 2])
 
-if __name__=='__main__':
-    OUTPUT.mkdir(parents=True,exist_ok=True)
-    german('jkg');german('ksoe');rossall()
+    def windows(length, low, high, eave):
+        storeys = max(1, round((eave - ground) / 3.1))
+        storey = (eave - ground) / storeys
+        count = max(1, int((length - .8) / 2.7))
+        for i in range(count):
+            t = length * (i + .5) / count
+            for level in range(storeys):
+                y = ground + storey * level + .9
+                yield t - .65, t + .65, y, y + storey - 1.45
+        yield length / 2 - .5, length / 2 + .5, eave + .3, eave + 1.7
+
+    at = lambda p, y: [float(p[0]), y, float(p[1])]
+    for index, (a, b, along, half, eave, ridge) in enumerate(frames):
+        others = unary_union([f for i, f in footprint.items() if i != index])
+        layout = lambda length, low, high, eave=eave: windows(length, low, high, eave)
+        for sign in (1, -1):
+            h = half * sign
+            unit = h / np.linalg.norm(h)
+            long_wall = [at(a + h, ground), at(b + h, ground), at(b + h, eave), at(a + h, eave)]
+            model.wall(long_wall, [unit[0], 0, unit[1]], layout, blocked=others)
+            # Roof planes run slightly past the walls to form eaves and verges.
+            over = 1 + .35 / np.linalg.norm(h)
+            low = ridge - (ridge - eave) * over
+            p, q = a - along * .2, b + along * .2
+            for lift in (0, .22):
+                model.quad(at(p + h * over, low + lift), at(q + h * over, low + lift),
+                           at(q, ridge + lift), at(p, ridge + lift))
+            model.quad(at(p + h * over, low), at(q + h * over, low),
+                       at(q + h * over, low + .22), at(p + h * over, low + .22))
+            for end in (p, q):
+                model.quad(at(end + h * over, low), at(end, ridge), at(end, ridge + .22), at(end + h * over, low + .22))
+        for end, direction in [(a, -along), (b, along)]:
+            gable = [at(end + half, ground), at(end - half, ground), at(end - half, eave),
+                     at(end, ridge), at(end + half, eave)]
+            model.wall(gable, [direction[0], 0, direction[1]], layout, blocked=others)
+
+    solid = unary_union(list(footprint.values()))
+    lean = math.radians(5)
+    axis = np.array([math.cos(lean), math.sin(lean)])
+    normal = np.array([-axis[1], axis[0]])
+
+    def block(x, north, width, depth):
+        c = np.array([x, -north])
+        return Polygon([c + axis * sx * width / 2 + normal * sy * depth / 2
+                        for sx, sy in [(-1, -1), (1, -1), (1, 1), (-1, 1)]])
+
+    for (x, north), width, depth, height, shift in FLAT_BLOCKS:
+        shape = block(x + shift, north, width, depth)
+        rim = shape.buffer(-.4, join_style='mitre')
+        model.flat(rim, height - .4)
+        model.prism(shape.difference(rim), height - .4, height)
+        ring = list(shape.exterior.coords)
+        middle = np.array(shape.centroid.coords[0])
+        for p, q in zip(ring, ring[1:]):
+            edge = np.array(q) - p
+            out = np.array([edge[1], -edge[0]]) / np.linalg.norm(edge)
+            if np.dot(out, (np.array(p) + q) / 2 - middle) < 0:
+                out = -out
+            model.wall([at(p, ground), at(q, ground), at(q, height - .4), at(p, height - .4)], [out[0], 0, out[1]],
+                       lambda length, low, high, h=height: windows(length, low, high, h), blocked=solid)
+    for x, north in CHIMNEYS:
+        nearest = min(range(len(RANGES)), key=lambda i: LineString([frames[i][0], frames[i][1]]).distance(
+            LineString([(x, -north), (x, -north + .01)])))
+        top = RANGES[nearest][4]
+        model.prism(block(x, north, 1.7, 1), top - 1.5, top + 2.1)
+        model.prism(block(x, north, 2, 1.3), top + 1.6, top + 1.85)
+    # Gatehouse: four turrets at LiDAR maxima around a raised entrance bay.
+    gate = block(493.4, 918.5, 12.5, 7)
+    model.prism(gate, ground, 19.6)
+    model.prism(gate.difference(gate.buffer(-.4, join_style='mitre')), 19.6, 20.3)
+    for x, north, apex in [(486.5, 915.5, 21.95), (487.5, 922.5, 21.96), (499.5, 914.5, 21.92), (500.5, 921.5, 23.16)]:
+        model.column(x, -north, ground, apex - .6, 1.4, 8, 2.6)
+        model.column(x, -north, 15, 15.4, 1.65, 8)
+    model.save({'geometry': 'Gabled volumes fitted to Environment Agency 1m LiDAR (NERC EIDC) and OpenStreetMap footprints.',
+                'facade': 'Openings, gables and chimneys interpreted from photographs; positions are not surveyed.',
+                'license': 'OSM ODbL 1.0; elevation data Open Government Licence 3.0',
+                'accuracy': 'Simplified massing of the main square. Not a complete 1:1 architectural model.'})
+
+
+if __name__ == '__main__':
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    jkg()
+    ksoe()
+    rossall()

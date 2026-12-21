@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { WireframeBuilding } from "./WireframeBuilding";
+import { SchoolModel } from "./SchoolModel";
 
 const cards = [
   {
@@ -43,7 +43,7 @@ export function HorizontalCards({
               <article className="horizontal-scroll__card">
                 <span className="horizontal-scroll__card-year">{card.year}</span>
                 <div className="horizontal-scroll__card-visual">
-                  <WireframeBuilding buildingId={card.buildingId} />
+                  <SchoolModel buildingId={card.buildingId} />
                 </div>
                 <h2 className="horizontal-scroll__card-title">{card.title}</h2>
                 <p className="horizontal-scroll__card-subtitle">

@@ -18,7 +18,7 @@
       "id": "rossall",
       "name": "Rossall School",
       "address": "Broadway, Fleetwood, Lancashire FY7 8JW, United Kingdom",
-      "credit": "Footprints: © OpenStreetMap contributors, ODbL. Elevations: Environment Agency / NERC EIDC (Barbedo et al., 2026), OGL. Roofs fitted from 1m LiDAR; façade and turret profiles interpreted from photographs.",
+      "credit": "Footprints: © OpenStreetMap contributors, ODbL. Elevations: Environment Agency / NERC EIDC (Barbedo et al., 2026), OGL. Simplified massing read from 1m LiDAR; façades, gables and turrets interpreted from photographs.",
       "source": "https://www.rossall.org.uk/location"
     }
   ]
