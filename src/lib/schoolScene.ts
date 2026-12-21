@@ -1,31 +1,145 @@
 import * as THREE from "three";
 import type { Daylight } from "./daylight";
+import { createFoliage, createRandom, type SchoolModel } from "./schoolModel";
 
-interface ModelData {
-  solid: number[];
-  glass: number[];
-}
-
+const GROUND = new Set(["lawn", "lawn light", "paving", "asphalt"]);
 const SKY_LIGHTS = 8;
 const PANE_VALUES = 18;
 const LIT_GROUPS = 4;
-const LIT_SHARE = 0.2;
-const DARK_GLASS = new THREE.Color("#2b333e");
-const LAMP = new THREE.Color("#ffc680");
+const LIT_SHARE = 0.16;
+const LAMP = new THREE.Color("#ff9a42");
 
-function geometry(values: ArrayLike<number>) {
-  const result = new THREE.BufferGeometry();
-  result.setAttribute("position", new THREE.BufferAttribute(new Float32Array(values), 3));
-  result.computeVertexNormals();
-  return result;
+interface Home {
+  near: THREE.Vector3;
+  viewer: THREE.Vector3;
+}
+
+interface Surface {
+  ground?: boolean;
+  glass?: boolean;
+  plain?: boolean;
+}
+
+const NOISE = `
+  float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float noise(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }`;
+
+// Faces have no fixed winding, so the shadow offset is turned towards the light.
+const SHADOW_VERTEX = THREE.ShaderChunk.shadowmap_vertex.replace(
+  "shadowWorldNormal * directionalLightShadow.shadowNormalBias",
+  `shadowWorldNormal * directionalLightShadow.shadowNormalBias * -sign(dot(shadowWorldNormal,
+    vec3(directionalShadowMatrix[ i ][0][2], directionalShadowMatrix[ i ][1][2], directionalShadowMatrix[ i ][2][2])))`,
+);
+
+function createMaterial(focus: number, glow: { value: THREE.Color }, { ground, glass, plain }: Surface) {
+  const material = new THREE.MeshLambertMaterial({
+    vertexColors: true, side: plain ? THREE.FrontSide : THREE.DoubleSide, transparent: true, depthWrite: !ground,
+  });
+  material.customProgramCacheKey = () => `${focus}-${ground}-${glass}-${plain}`;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.skyGlow = glow;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>
+        varying vec3 vSpot;${glass ? "\nattribute float pane; varying float vPane;" : ""}`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+        vSpot = position;${glass ? "\nvPane = pane;" : ""}`)
+      .replace("#include <shadowmap_vertex>", SHADOW_VERTEX);
+    let surface = "";
+    if (glass) {
+      surface = `
+        vec3 eye = normalize(vViewPosition);
+        vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+        vec3 tilt = normalize(normal + (vec3(fract(vPane * 7.3), fract(vPane * 13.7), fract(vPane * 3.1)) - 0.5) * 0.14);
+        float rise = dot(reflect(-eye, tilt), up);
+        float edge = 0.1 + 0.9 * pow(1.0 - abs(dot(tilt, eye)), 3.0);
+        outgoingLight *= 0.55 + vPane * 0.9;
+        outgoingLight += skyGlow * edge * (0.35 + 0.65 * smoothstep(-0.2, 0.5, rise));`;
+    } else if (!plain) {
+      surface = `
+        float worn = noise(vSpot * 0.22) * 0.5 + noise(vSpot * vec3(1.3, 0.5, 1.3)) * 0.32 + noise(vSpot * 4.2) * 0.18;
+        outgoingLight *= ${ground ? "0.84 + worn * 0.32" : "0.9 + worn * 0.2"};
+        ${ground ? "" : "outgoingLight *= mix(0.72, 1.0, smoothstep(0.0, 2.6, vSpot.y));"}`;
+    }
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>
+        varying vec3 vSpot; uniform vec3 skyGlow;${glass ? " varying float vPane;" : ""}
+        ${NOISE}`)
+      .replace("#include <opaque_fragment>", `
+        ${surface}
+        float reach = 1.0 - smoothstep(${(focus * 0.85).toFixed(1)}, ${(focus * 1.7).toFixed(1)}, length(vSpot.xz));
+        diffuseColor.a = ${ground ? "reach * reach" : "reach"};
+        #include <opaque_fragment>`);
+  };
+  return material;
+}
+
+function colored(parts: { color: string; position: ArrayLike<number> }[]) {
+  const total = parts.reduce((sum, part) => sum + part.position.length, 0);
+  const position = new Float32Array(total);
+  const color = new Float32Array(total);
+  let offset = 0;
+  for (const part of parts) {
+    position.set(part.position, offset);
+    const tint = new THREE.Color(part.color);
+    for (let i = 0; i < part.position.length; i += 3) tint.toArray(color, offset + i);
+    offset += part.position.length;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(color, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function withPanes(geometry: THREE.BufferGeometry, random: () => number) {
+  const values = new Float32Array(geometry.getAttribute("position").count);
+  for (let i = 0; i < values.length; i += PANE_VALUES / 3) values.fill(random(), i, i + PANE_VALUES / 3);
+  geometry.setAttribute("pane", new THREE.BufferAttribute(values, 1));
+  return geometry;
+}
+
+// Splits window panes into dark ones and groups that light up in the evening.
+// The pane nearest to home.near that the viewer can see stays lit until the end.
+function sortPanes(glass: Float32Array, solid: THREE.Mesh, random: () => number, home?: Home) {
+  const panes = Array.from({ length: glass.length / PANE_VALUES }, (_, index) =>
+    glass.subarray(index * PANE_VALUES, (index + 1) * PANE_VALUES));
+  const groups: number[][] = Array.from({ length: LIT_GROUPS }, () => []);
+  const dark: number[] = [];
+  let last: Float32Array | undefined;
+  if (home) {
+    const ray = new THREE.Raycaster();
+    last = panes
+      .map((pane) => ({
+        // Off centre, because the frame bars cross the middle.
+        pane, centre: new THREE.Vector3(pane[0], pane[1], pane[2]).lerp(new THREE.Vector3(pane[6], pane[7], pane[8]), 0.3),
+      }))
+      .sort((a, b) => a.centre.distanceTo(home.near) - b.centre.distanceTo(home.near))
+      .slice(0, 40)
+      .find(({ centre }) => {
+        ray.set(centre.clone().addScaledVector(home.viewer, 0.02), home.viewer);
+        return ray.intersectObject(solid).length === 0;
+      })?.pane;
+  }
+  for (const pane of panes) {
+    if (pane === last) continue;
+    const chance = random();
+    const target = home && chance < LIT_SHARE ? groups[Math.floor((chance / LIT_SHARE) * LIT_GROUPS)] : dark;
+    for (const value of pane) target.push(value);
+  }
+  return { dark, groups, last: last ?? new Float32Array() };
 }
 
 function shadowLight(radius: number, mapSize: number, softness: number) {
   const light = new THREE.DirectionalLight();
   light.castShadow = true;
   light.shadow.mapSize.set(mapSize, mapSize);
-  light.shadow.bias = -0.001;
-  light.shadow.normalBias = (radius * 4) / mapSize;
+  light.shadow.bias = -0.0004;
+  light.shadow.normalBias = (radius * 5) / mapSize;
   light.shadow.radius = softness;
   const { camera } = light.shadow;
   camera.left = camera.bottom = -radius;
@@ -35,115 +149,92 @@ function shadowLight(radius: number, mapSize: number, softness: number) {
   return light;
 }
 
-function createGround(radius: number) {
-  const material = new THREE.MeshLambertMaterial({ color: 0x4a4a4d, transparent: true, depthWrite: false });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vGround;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGround = position.xy;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vGround;")
-      .replace("#include <opaque_fragment>", `#include <opaque_fragment>
-        float reach = 1.0 - smoothstep(0.35, 1.0, length(vGround) / ${(radius * 2).toFixed(2)});
-        gl_FragColor.a = reach * reach;`);
-  };
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(radius * 2, 96), material);
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  return ground;
-}
-
-const fraction = (value: number) => value - Math.floor(value);
-
-// Splits panes into dark ones and groups that light up in the evening.
-// The pane nearest to `home` that the viewer can see stays lit until the end.
-function sortPanes(glass: number[], solid: THREE.Mesh, home?: { near: THREE.Vector3; viewer: THREE.Vector3 }) {
-  const dark: number[] = [];
-  const groups: number[][] = Array.from({ length: LIT_GROUPS }, () => []);
-  let last: number[] = [];
-  const panes = Array.from({ length: glass.length / PANE_VALUES }, (_, index) =>
-    glass.slice(index * PANE_VALUES, (index + 1) * PANE_VALUES));
-  if (home) {
-    const middle = (pane: number[]) => new THREE.Vector3(
-      (pane[0] + pane[6]) / 2, (pane[1] + pane[7]) / 2, (pane[2] + pane[8]) / 2);
-    const nearest = panes
-      .map((pane) => ({ pane, centre: middle(pane) }))
-      .sort((a, b) => a.centre.distanceTo(home.near) - b.centre.distanceTo(home.near));
-    const ray = new THREE.Raycaster();
-    last = nearest.slice(0, 80).find(({ centre }) => {
-      ray.set(centre.clone().addScaledVector(home.viewer, 0.6), home.viewer);
-      return ray.intersectObject(solid).length === 0;
-    })?.pane ?? [];
-  }
-  panes.forEach((pane, index) => {
-    if (pane === last) return;
-    const chance = fraction(Math.sin((index + 1) * 12.9898) * 43758.5453);
-    if (home && chance < LIT_SHARE) groups[Math.floor((chance / LIT_SHARE) * LIT_GROUPS)].push(...pane);
-    else dark.push(...pane);
-  });
-  return { dark, groups, last };
-}
-
-export function createSchoolScene(data: ModelData, home?: { near: THREE.Vector3; viewer: THREE.Vector3 }) {
+export function createSchoolScene(model: SchoolModel, focus: number, home?: Home) {
   const scene = new THREE.Scene();
-  const solid = new THREE.Mesh(geometry(data.solid), new THREE.MeshLambertMaterial({
-    color: 0xf4f1ea, side: THREE.DoubleSide,
-  }));
-  const bounds = new THREE.Box3().setFromObject(solid);
-  const size = bounds.getSize(new THREE.Vector3());
-  const radius = size.length() / 2;
+  const random = createRandom(97);
+  const glow = { value: new THREE.Color() };
+  const pick = (test: (name: string) => boolean) => model.groups.filter(({ name }) => test(name));
+  const foliage = createFoliage(model.trees);
+  const barkColor = pick((name) => name === "trunk")[0]?.color ?? "#4b4038";
 
-  const panes = sortPanes(data.glass, solid, home);
-  const glass = new THREE.Mesh(geometry(panes.dark), new THREE.MeshLambertMaterial({
-    color: DARK_GLASS, side: THREE.DoubleSide,
+  const solid = new THREE.Mesh(
+    colored([...pick((name) => !GROUND.has(name) && name !== "glass" && name !== "glazing"), { color: barkColor, position: foliage.trunks }]),
+    createMaterial(focus, glow, {}),
+  );
+  const surfaces = pick((name) => GROUND.has(name)).map(({ color, position }) => ({
+    color,
+    position: position.map((value, index) => (index % 3 === 1 && value < 0.1 ? 0.02 : value)),
   }));
-  const lamps = [...panes.groups, panes.last].filter((values) => values.length).map((values) =>
-    new THREE.Mesh(geometry(values), new THREE.MeshLambertMaterial({
-      color: DARK_GLASS, emissive: LAMP, emissiveIntensity: 0, side: THREE.DoubleSide,
-    })));
-  for (const mesh of [solid, glass, ...lamps]) mesh.castShadow = mesh.receiveShadow = true;
-  const ground = createGround(radius);
+  const ground = new THREE.Mesh(colored(surfaces), createMaterial(focus, glow, { ground: true }));
+  const leaves = new THREE.Mesh(foliage.leaves, createMaterial(focus, glow, { plain: true }));
+  leaves.material.color.set("#5f6b45");
 
-  const sun = shadowLight(radius * 1.1, 2048, 2);
+  const glassTint = pick((name) => name === "glass")[0];
+  const panes = sortPanes(glassTint.position, solid, random, home);
+  const glassMaterial = createMaterial(focus, glow, { glass: true });
+  const glass = new THREE.Mesh(
+    withPanes(colored([{ color: glassTint.color, position: panes.dark }, ...pick((name) => name === "glazing")]), random),
+    glassMaterial,
+  );
+  const lamps = [...panes.groups, panes.last].filter((values) => values.length).map((position) => {
+    const material = createMaterial(focus, glow, { glass: true });
+    material.emissive.copy(LAMP);
+    return new THREE.Mesh(withPanes(colored([{ color: glassTint.color, position }]), random), material);
+  });
+  const meshes = [solid, ground, leaves, glass, ...lamps];
+  for (const mesh of meshes) mesh.castShadow = mesh.receiveShadow = true;
+  ground.castShadow = false;
+  ground.renderOrder = -2;
+  // Fills the depth first, so buildings fading out never show their inside.
+  const depth = new THREE.Mesh(solid.geometry, new THREE.MeshBasicMaterial({
+    colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+  }));
+  depth.renderOrder = -1;
+
+  const reach = focus * 1.35;
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const sun = shadowLight(reach, coarse ? 2048 : 4096, 1.6);
   const ambient = new THREE.AmbientLight();
   const dome = Array.from({ length: SKY_LIGHTS }, (_, index) => {
-    const height = 0.3 + (0.62 * (index + 0.5)) / SKY_LIGHTS;
+    const height = 0.25 + (0.7 * (index + 0.5)) / SKY_LIGHTS;
     const angle = index * 2.39996;
     const flat = Math.sqrt(1 - height * height);
-    const light = shadowLight(radius * 1.1, 512, 4);
-    light.position.set(Math.cos(angle) * flat, height, Math.sin(angle) * flat).setLength(radius * 2.2);
+    const light = shadowLight(reach, coarse ? 512 : 1024, 4);
+    light.position.set(Math.cos(angle) * flat, height, Math.sin(angle) * flat).setLength(reach * 2);
     light.shadow.autoUpdate = false;
     light.shadow.needsUpdate = true;
     return light;
   });
-  scene.add(solid, glass, ...lamps, ground, sun, ambient, ...dome);
+  scene.add(...meshes, depth, sun, ambient, ...dome);
 
   return {
     scene,
-    size,
+    focus,
     light(day: Daylight, time: number) {
-      sun.position.copy(day.direction).setLength(radius * 2.2);
+      glow.value.copy(day.glow).multiplyScalar(day.glowPower);
+      sun.position.copy(day.direction).setLength(reach * 2);
       sun.color.copy(day.sun);
       sun.intensity = day.sunPower;
       ambient.color.copy(day.sky);
-      ambient.intensity = day.skyPower * 0.6;
-      dome.forEach((light) => {
+      ambient.intensity = day.skyPower * 0.45;
+      for (const light of dome) {
         light.color.copy(day.sky);
-        light.intensity = day.skyPower * 0.3;
-      });
+        light.intensity = day.skyPower * 0.4;
+      }
       lamps.forEach((lamp, index) => {
-        const on = THREE.MathUtils.smoothstep(time, 2.7 + index * 0.08, 2.78 + index * 0.08);
+        const on = THREE.MathUtils.smoothstep(time, 2.65 + index * 0.08, 2.73 + index * 0.08);
         const off = index < LIT_GROUPS
           ? THREE.MathUtils.smoothstep(time, 3.35 + index * 0.1, 3.42 + index * 0.1) : 0;
-        lamp.material.emissiveIntensity = on * (1 - off);
+        lamp.material.emissiveIntensity = on * (1 - off) * 1.3;
       });
     },
     dispose() {
-      for (const mesh of [solid, glass, ground, ...lamps]) {
+      for (const mesh of meshes) {
         mesh.geometry.dispose();
         mesh.material.dispose();
       }
-      [sun, ...dome].forEach((light) => light.dispose());
+      depth.material.dispose();
+      for (const light of [sun, ...dome]) light.dispose();
     },
   };
 }

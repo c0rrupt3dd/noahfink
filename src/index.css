@@ -188,9 +188,18 @@ body {
   display: block;
 }
 
+.day__stage::after {
+  content: "";
+  position: absolute;
+  inset: 52% 0 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
 .day__caption,
 .day__closing {
   position: absolute;
+  z-index: 1;
   left: clamp(1.5rem, 5vw, 5rem);
   right: clamp(1.5rem, 5vw, 5rem);
   bottom: calc(100lvh - 100svh + clamp(2rem, 6vh, 4rem));

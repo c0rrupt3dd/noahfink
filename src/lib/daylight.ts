@@ -19,14 +19,14 @@ const color = (hex: string) => new THREE.Color(hex);
 const DAY: Moment[] = [
   { time: -0.7, azimuth: 104, height: 3, sun: color("#7eb5ff"), sunPower: 0, sky: color("#3168c8"), skyPower: 0, glow: color("#3168c8"), glowPower: 0 },
   { time: -0.05, azimuth: 99, height: 6, sun: color("#a9c8ff"), sunPower: 1.3, sky: color("#3168c8"), skyPower: 0.4, glow: color("#5a95ec"), glowPower: 0 },
-  { time: 0.25, azimuth: 88, height: 10, sun: color("#c9dcff"), sunPower: 2.6, sky: color("#3f74d2"), skyPower: 0.55, glow: color("#7eb5ff"), glowPower: 0.55 },
-  { time: 0.7, azimuth: 62, height: 26, sun: color("#fff6ea"), sunPower: 3.4, sky: color("#7fa6e6"), skyPower: 0.7, glow: color("#a9ccff"), glowPower: 0.5 },
-  { time: 1.45, azimuth: 8, height: 60, sun: color("#ffffff"), sunPower: 2.3, sky: color("#d3dff2"), skyPower: 0.65, glow: color("#dfeaff"), glowPower: 0.22 },
-  { time: 1.8, azimuth: -28, height: 40, sun: color("#fff0dc"), sunPower: 2.6, sky: color("#b9c3d8"), skyPower: 0.7, glow: color("#ffe2c0"), glowPower: 0.3 },
-  { time: 2.3, azimuth: -38, height: 19, sun: color("#ffc48c"), sunPower: 3.6, sky: color("#6d7ba6"), skyPower: 0.6, glow: color("#ffa65e"), glowPower: 0.55 },
-  { time: 2.75, azimuth: -58, height: 8, sun: color("#ff8f4e"), sunPower: 3.4, sky: color("#40558f"), skyPower: 0.45, glow: color("#ff7a3c"), glowPower: 0.6 },
-  { time: 3.1, azimuth: -84, height: 2, sun: color("#ff6a34"), sunPower: 0, sky: color("#2a478c"), skyPower: 0.3, glow: color("#5b6fae"), glowPower: 0.3 },
-  { time: 3.7, azimuth: -90, height: 2, sun: color("#ff6a34"), sunPower: 0, sky: color("#1c3268"), skyPower: 0.13, glow: color("#1d3b7a"), glowPower: 0.1 },
+  { time: 0.25, azimuth: 88, height: 10, sun: color("#c9dcff"), sunPower: 2.6, sky: color("#3f74d2"), skyPower: 0.8, glow: color("#7eb5ff"), glowPower: 0.55 },
+  { time: 0.7, azimuth: 62, height: 26, sun: color("#fff6ea"), sunPower: 3.4, sky: color("#7fa6e6"), skyPower: 1, glow: color("#a9ccff"), glowPower: 0.5 },
+  { time: 1.45, azimuth: 32, height: 50, sun: color("#fff3df"), sunPower: 4.6, sky: color("#b4cdf2"), skyPower: 0.62, glow: color("#a8c8f5"), glowPower: 0.36 },
+  { time: 1.8, azimuth: 2, height: 40, sun: color("#fff0dc"), sunPower: 4.2, sky: color("#b9c3d8"), skyPower: 0.8, glow: color("#ffe2c0"), glowPower: 0.3 },
+  { time: 2.3, azimuth: -24, height: 21, sun: color("#ffc48c"), sunPower: 4.4, sky: color("#6d7ba6"), skyPower: 1.25, glow: color("#ffa65e"), glowPower: 0.55 },
+  { time: 2.75, azimuth: -46, height: 9, sun: color("#ff8f4e"), sunPower: 4.6, sky: color("#40558f"), skyPower: 1, glow: color("#ff7a3c"), glowPower: 0.6 },
+  { time: 3.1, azimuth: -84, height: 2, sun: color("#ff6a34"), sunPower: 0, sky: color("#2a478c"), skyPower: 0.6, glow: color("#5b6fae"), glowPower: 0.3 },
+  { time: 3.7, azimuth: -90, height: 2, sun: color("#ff6a34"), sunPower: 0, sky: color("#1c3268"), skyPower: 0.28, glow: color("#1d3b7a"), glowPower: 0.1 },
 ];
 
 export const DAY_START = DAY[0].time;

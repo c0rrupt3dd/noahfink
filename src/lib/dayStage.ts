@@ -1,17 +1,19 @@
 import * as THREE from "three";
 import { chapters } from "../data/chapters";
 import { DAY_END, DAY_START, daylightAt } from "./daylight";
+import { loadSchool } from "./schoolModel";
 import { createSchoolScene, type SchoolScene } from "./schoolScene";
 
 // Viewer position per school: angle from south towards east, and height, in radians.
+// Focus is the radius in metres that has to stay in frame.
 const VIEWS = [
-  { angle: -0.85, height: 0.36 },
-  { angle: 0.7, height: 0.5 },
-  { angle: 1.25, height: 0.42 },
+  { angle: -0.1, height: 0.42, focus: 53 },
+  { angle: -0.32, height: 0.48, focus: 47 },
+  { angle: 1.3, height: 0.4, focus: 78 },
 ];
 const TURN = 0.22;
 const TRAVEL = 0.3;
-const HOME = new THREE.Vector3(64, 9, -42);
+const HOME = new THREE.Vector3(60, 8, -39);
 
 const { clamp, smoothstep, degToRad } = THREE.MathUtils;
 
@@ -67,6 +69,8 @@ export function createDayStage({ section, stage, captions, closing }: DayStageTa
     renderer.setClearColor(0x000000);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.autoClear = false;
+    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.toneMappingExposure = 1.9;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.domElement.setAttribute("aria-hidden", "true");
@@ -86,22 +90,20 @@ export function createDayStage({ section, stage, captions, closing }: DayStageTa
     if (!renderer || !school) return;
     const aspect = width / height;
     const portrait = aspect < 1;
-    const { size } = school;
-    const spread = Math.hypot(size.x, size.z) / 2;
-    const lift = VIEWS[index].height;
-    const rise = spread * Math.sin(lift) + (size.y / 2) * Math.cos(lift);
-    const distance = Math.max(rise * 1.5, (spread / aspect) * (portrait ? 0.86 : 1.2)) /
+    const spread = school.focus;
+    const rise = spread * Math.sin(VIEWS[index].height) + 7;
+    const distance = Math.max(rise * 1.3, (spread / aspect) * (portrait ? 0.95 : 1.15)) /
       Math.tan(degToRad(camera.fov / 2)) + spread * 0.4;
     const direction = viewDirection(index, time);
     const right = new THREE.Vector3(direction.z, 0, -direction.x).normalize();
     const shift = offset * (spread * 1.7 + distance * Math.tan(degToRad(camera.fov / 2)) * aspect);
-    const target = new THREE.Vector3(0, size.y * 0.3, 0).addScaledVector(right, shift);
+    const target = new THREE.Vector3(0, 4, 0).addScaledVector(right, shift);
     camera.aspect = aspect;
     camera.near = distance / 10;
     camera.far = distance * 4;
     camera.position.copy(target).addScaledVector(direction, distance);
     camera.lookAt(target);
-    camera.setViewOffset(width, height, portrait ? 0 : -width * 0.09, height * (portrait ? 0.06 : 0.02), width, height);
+    camera.setViewOffset(width, height, portrait ? 0 : -width * 0.1, height * 0.07, width, height);
     renderer.clearDepth();
     renderer.render(school.scene, camera);
   };
@@ -178,12 +180,19 @@ export function createDayStage({ section, stage, captions, closing }: DayStageTa
   if (renderer) {
     chapters.forEach(async ({ id }, index) => {
       try {
-        const response = await fetch(`${import.meta.env.BASE_URL}models/${id}.json`, { signal: abort.signal });
-        if (!response.ok) throw new Error(`Model unavailable: ${id}`);
-        const data = await response.json();
+        const model = await loadSchool(id, abort.signal);
         if (abort.signal.aborted) return;
-        schools[index] = createSchoolScene(data, id === "rossall"
+        const school = createSchoolScene(model, VIEWS[index].focus, id === "rossall"
           ? { near: HOME, viewer: viewDirection(index, DAY_END) } : undefined);
+        school.light(daylightAt(index + 0.5), index + 0.5);
+        await renderer.compileAsync(school.scene, camera);
+        if (abort.signal.aborted) {
+          school.dispose();
+          return;
+        }
+        schools[index] = school;
+        // Draw once ahead of time, so the first scroll past a school does not stall.
+        drawSchool(index, 0, index + 0.5, stage.clientWidth, stage.clientHeight);
         wake();
       } catch (error) {
         if (!abort.signal.aborted) console.error("Could not show school model", error);
