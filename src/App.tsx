@@ -1,5 +1,5 @@
-import { IntroScene } from "./scene/IntroScene";
+import { DayJourney } from "./scene/DayJourney";
 
 export default function App() {
-  return <IntroScene />;
+  return <DayJourney />;
 }

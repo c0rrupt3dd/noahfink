@@ -18,7 +18,7 @@ const color = (hex: string) => new THREE.Color(hex);
 // then night. Azimuth is in degrees from south, positive towards the east.
 const DAY: Moment[] = [
   { time: -0.7, azimuth: 104, height: 3, sun: color("#7eb5ff"), sunPower: 0, sky: color("#3168c8"), skyPower: 0, glow: color("#3168c8"), glowPower: 0 },
-  { time: -0.05, azimuth: 99, height: 6, sun: color("#a9c8ff"), sunPower: 1.3, sky: color("#3168c8"), skyPower: 0.4, glow: color("#5a95ec"), glowPower: 0 },
+  { time: -0.05, azimuth: 99, height: 6, sun: color("#a9c8ff"), sunPower: 1.8, sky: color("#3168c8"), skyPower: 0.6, glow: color("#7eb5ff"), glowPower: 0.7 },
   { time: 0.25, azimuth: 88, height: 10, sun: color("#c9dcff"), sunPower: 2.6, sky: color("#3f74d2"), skyPower: 0.8, glow: color("#7eb5ff"), glowPower: 0.55 },
   { time: 0.7, azimuth: 62, height: 26, sun: color("#fff6ea"), sunPower: 3.4, sky: color("#7fa6e6"), skyPower: 1, glow: color("#a9ccff"), glowPower: 0.5 },
   { time: 1.45, azimuth: 32, height: 50, sun: color("#fff3df"), sunPower: 4.6, sky: color("#b4cdf2"), skyPower: 0.62, glow: color("#a8c8f5"), glowPower: 0.36 },
@@ -29,18 +29,20 @@ const DAY: Moment[] = [
   { time: 3.7, azimuth: -90, height: 2, sun: color("#ff6a34"), sunPower: 0, sky: color("#1c3268"), skyPower: 0.28, glow: color("#1d3b7a"), glowPower: 0.1 },
 ];
 
-export const DAY_START = DAY[0].time;
+// The room with the name comes before the first light of the day.
+export const DAY_START = -1.6;
 export const DAY_END = 3.9;
 
-export function daylightAt(time: number) {
+// lead turns the sun by degrees, away from its place at this time of day.
+export function daylightAt(time: number, lead = { azimuth: 0, height: 0 }) {
   const next = Math.max(1, DAY.findIndex((moment) => moment.time > time));
   const index = time >= DAY[DAY.length - 1].time ? DAY.length - 1 : next;
   const a = DAY[index - 1];
   const b = DAY[index];
   const mix = THREE.MathUtils.clamp((time - a.time) / (b.time - a.time), 0, 1);
   const lerp = (from: number, to: number) => from + (to - from) * mix;
-  const height = THREE.MathUtils.degToRad(lerp(a.height, b.height));
-  const azimuth = THREE.MathUtils.degToRad(lerp(a.azimuth, b.azimuth));
+  const height = THREE.MathUtils.degToRad(Math.max(lerp(a.height, b.height) + lead.height, 2));
+  const azimuth = THREE.MathUtils.degToRad(lerp(a.azimuth, b.azimuth) + lead.azimuth);
   return {
     azimuth,
     direction: new THREE.Vector3(
