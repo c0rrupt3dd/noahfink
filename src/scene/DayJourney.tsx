@@ -6,26 +6,22 @@ export function DayJourney() {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current;
     const stage = stageRef.current;
-    const title = titleRef.current;
-    if (!section || !stage || !title) return;
+    if (!section || !stage) return;
     return createDayStage({
       section,
       stage,
       captions: [...stage.querySelectorAll<HTMLElement>(".day__caption")],
       closing: closingRef.current,
-      title,
     });
   }, []);
 
   return (
     <section className="day" ref={sectionRef}>
       <div className="day__stage" ref={stageRef}>
-        <h1 className="day__title" ref={titleRef}>Noah Fink</h1>
         {chapters.map(({ id, place, school, years }) => (
           <div className="day__caption" key={id}>
             <h2 className="day__place">{place}</h2>

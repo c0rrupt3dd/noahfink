@@ -56,9 +56,122 @@ body {
   }
 }
 
+.hero {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: var(--screen-height);
+  min-height: var(--screen-height);
+  background: var(--void);
+  overflow: visible;
+}
+
+.intro {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grain {
+  position: absolute;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
+  pointer-events: none;
+  z-index: 30;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grainShift 1.2s steps(8) infinite;
+}
+
+@keyframes grainShift {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-2%, 1%);
+  }
+  50% {
+    transform: translate(1%, -2%);
+  }
+  75% {
+    transform: translate(-1%, -1%);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+.navy-glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+}
+
+.navy-glow__blob {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+  backface-visibility: hidden;
+  background: linear-gradient(
+    to top,
+    #000000 0%,
+    #ffffff 15%,
+    #7eb5ff 28%,
+    #3168c8 40%,
+    #000000 54%
+  );
+  filter: blur(20px);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+.name-reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.name-reveal__stage {
+  transform: translate(-1.2%, -0.8%);
+  will-change: transform, opacity;
+}
+
+.name-reveal__title {
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-manrope);
+  font-size: clamp(4.5rem, 18vw, 7rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--text);
+}
+
+@media (min-width: 768px) {
+  .name-reveal__title {
+    font-size: clamp(4rem, 10vw, 7.5rem);
+  }
+}
+
 .day {
   position: relative;
-  height: calc(var(--screen-height) * 8.2);
+  height: calc(var(--screen-height) * 6);
   background: var(--void);
 }
 
@@ -71,24 +184,6 @@ body {
   font-family: var(--font-manrope);
 }
 
-.day__title {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  font-size: clamp(4rem, 10vw, 7.5rem);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  text-align: center;
-}
-
-/* The canvas draws the name, the heading stays for screen readers. */
-.day__title--drawn {
-  opacity: 0;
-  pointer-events: none;
-}
-
 .day__stage canvas {
   display: block;
 }
@@ -98,7 +193,6 @@ body {
   position: absolute;
   inset: 52% 0 0;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
-  opacity: var(--shade, 1);
   pointer-events: none;
 }
 

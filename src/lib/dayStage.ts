@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { chapters } from "../data/chapters";
-import { DAY_END, DAY_START, daylightAt, type Daylight } from "./daylight";
-import { createNameWall } from "./nameWall";
+import { DAY_END, DAY_START, daylightAt } from "./daylight";
 import { loadSchool } from "./schoolModel";
 import { createSchoolScene, type SchoolScene } from "./schoolScene";
 
@@ -16,7 +15,7 @@ const TURN = 0.22;
 const TRAVEL = 0.3;
 const HOME = new THREE.Vector3(60, 8, -39);
 
-const { clamp, smoothstep, degToRad, damp } = THREE.MathUtils;
+const { clamp, smoothstep, degToRad } = THREE.MathUtils;
 
 function viewDirection(index: number, time: number) {
   const { angle, height } = VIEWS[index];
@@ -56,17 +55,15 @@ export interface DayStageTargets {
   stage: HTMLElement;
   captions: HTMLElement[];
   closing: HTMLElement | null;
-  title: HTMLElement;
 }
 
-export function createDayStage({ section, stage, captions, closing, title }: DayStageTargets) {
+export function createDayStage({ section, stage, captions, closing }: DayStageTargets) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const abort = new AbortController();
   const schools: (SchoolScene | undefined)[] = [];
   const horizon = createHorizon();
   const camera = new THREE.PerspectiveCamera(24, 1, 1, 3000);
   let renderer: THREE.WebGLRenderer | undefined;
-  let nameWall: ReturnType<typeof createNameWall> | undefined;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setClearColor(0x000000);
@@ -78,8 +75,6 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.domElement.setAttribute("aria-hidden", "true");
     stage.prepend(renderer.domElement);
-    nameWall = createNameWall(() => wake());
-    title.classList.add("day__title--drawn");
   } catch (error) {
     console.error("WebGL is unavailable, showing text only", error);
   }
@@ -87,7 +82,7 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
   const readTime = () => {
     const rect = section.getBoundingClientRect();
     const travel = section.offsetHeight - stage.offsetHeight;
-    return clamp(DAY_START + (-rect.top / travel) * (DAY_END - DAY_START), DAY_START, DAY_END);
+    return clamp((-rect.top / travel) * DAY_END, DAY_START, DAY_END);
   };
 
   const drawSchool = (index: number, offset: number, time: number, width: number, height: number) => {
@@ -113,12 +108,6 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
     renderer.render(school.scene, camera);
   };
 
-  // Where the light behind the name stands, -1 to 1 on both axes.
-  const wanted = new THREE.Vector2(-0.35, 0);
-  const light = reducedMotion.matches ? wanted.clone() : new THREE.Vector2(-1.3, -0.6);
-  let steered = false;
-  let power = reducedMotion.matches ? 1 : 0;
-
   const render = (time: number) => {
     let position = 0;
     for (let border = 1; border < chapters.length; border += 1) {
@@ -132,7 +121,6 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
       caption.style.opacity = String(start * end);
       caption.style.visibility = start * end > 0 ? "visible" : "hidden";
     });
-    stage.style.setProperty("--shade", String(smoothstep(time, -0.05, 0.25)));
     if (closing) {
       const shown = smoothstep(time, 3.65, 3.85);
       closing.style.opacity = String(shown);
@@ -152,18 +140,6 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
     const to = Math.min(from + 1, chapters.length - 1);
     uniforms.side.value = THREE.MathUtils.lerp(sunSide(from), sunSide(to), position - from);
     renderer.clear();
-    const veil = 1 - smoothstep(time, -0.12, 0.2);
-    if (nameWall && veil > 0) {
-      const walk = clamp((time - DAY_START) / (-0.15 - DAY_START), 0, 1);
-      if (veil < 1) drawDay(time, position, day, width, height);
-      nameWall.render(renderer, { walk, opacity: veil, power: power * power * (3 - 2 * power), light });
-      return;
-    }
-    drawDay(time, position, day, width, height);
-  };
-
-  const drawDay = (time: number, position: number, day: Daylight, width: number, height: number) => {
-    if (!renderer) return;
     renderer.render(horizon.scene, camera);
     chapters.forEach((_, index) => {
       const offset = position - index;
@@ -176,33 +152,14 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
   let current = readTime();
   let frame = 0;
   let last = 0;
-  let pace = 1 / 60;
-  let sharpness = Math.min(window.devicePixelRatio, 2);
-  // Trades sharpness for smoothness on devices that cannot keep up.
-  const keepPace = (delta: number) => {
-    pace += (delta - pace) * 0.05;
-    if (!renderer || pace < 1 / 40 || sharpness <= 1) return;
-    sharpness = Math.max(sharpness - 0.25, 1);
-    pace = 1 / 60;
-    renderer.setPixelRatio(sharpness);
-    renderer.setSize(stage.clientWidth, stage.clientHeight);
-  };
   const step = (now: number) => {
     const target = readTime();
     const delta = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (schools.filter(Boolean).length === chapters.length) keepPace(delta);
-    const still = reducedMotion.matches;
-    current = still || Math.abs(target - current) < 0.0004
+    current = reducedMotion.matches || Math.abs(target - current) < 0.0004
       ? target : current + (target - current) * (1 - Math.exp(-delta * 6));
-    if (nameWall?.ready) power = Math.min(power + delta / 2.8, 1);
-    const inRoom = current < 0.2;
-    const drift = steered ? 0 : Math.sin(now / 3800) * 0.45;
-    light.x = still ? wanted.x : damp(light.x, wanted.x + drift, 2.6, delta);
-    light.y = still ? wanted.y : damp(light.y, wanted.y, 2.6, delta);
     render(current);
-    const settled = current === target && (!inRoom || (power === 1 && (still || (steered && light.distanceTo(wanted) < 0.002))));
-    frame = settled ? 0 : requestAnimationFrame(step);
+    frame = current === target ? 0 : requestAnimationFrame(step);
   };
   const wake = () => {
     if (frame) return;
@@ -212,14 +169,6 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
   const onScroll = () => {
     if (current !== readTime()) wake();
   };
-
-  const onPointerMove = (event: PointerEvent) => {
-    if (current > 0) return;
-    const { left, top, width, height } = stage.getBoundingClientRect();
-    wanted.set(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2);
-    steered = true;
-    wake();
-  };
   const resize = () => {
     renderer?.setSize(stage.clientWidth, stage.clientHeight);
     render(current);
@@ -227,7 +176,6 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
   const observer = new ResizeObserver(resize);
   observer.observe(stage);
   window.addEventListener("scroll", onScroll, { passive: true });
-  stage.addEventListener("pointermove", onPointerMove);
 
   if (renderer) {
     chapters.forEach(async ({ id }, index) => {
@@ -257,9 +205,6 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
     cancelAnimationFrame(frame);
     observer.disconnect();
     window.removeEventListener("scroll", onScroll);
-    stage.removeEventListener("pointermove", onPointerMove);
-    nameWall?.dispose();
-    title.classList.remove("day__title--drawn");
     schools.forEach((school) => school?.dispose());
     horizon.mesh.geometry.dispose();
     horizon.material.dispose();
