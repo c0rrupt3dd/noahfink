@@ -1,0 +1,45 @@
+import { useEffect, useRef } from "react";
+import { chapters, closing } from "../data/chapters";
+import { createDayStage } from "../lib/dayStage";
+
+export function DayJourney() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const stage = stageRef.current;
+    if (!section || !stage) return;
+    return createDayStage({
+      section,
+      stage,
+      captions: [...stage.querySelectorAll<HTMLElement>(".day__caption")],
+      closing: closingRef.current,
+    });
+  }, []);
+
+  return (
+    <section className="day" ref={sectionRef}>
+      <div className="day__stage" ref={stageRef}>
+        {chapters.map(({ id, place, school, years }) => (
+          <div className="day__caption" key={id}>
+            <h2 className="day__place">{place}</h2>
+            <p className="day__detail">
+              {school}
+              <br />
+              {years}
+            </p>
+          </div>
+        ))}
+        <div className="day__closing" ref={closingRef}>
+          {closing.line && <p className="day__line">{closing.line}</p>}
+          {closing.email && <a className="day__detail" href={`mailto:${closing.email}`}>{closing.email}</a>}
+          <a className="day__credit" href={`${import.meta.env.BASE_URL}models/credits.md`}>
+            Building data © LGL Baden-Württemberg, OpenStreetMap contributors, Environment Agency
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}

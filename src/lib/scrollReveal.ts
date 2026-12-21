@@ -1,6 +1,8 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+gsap.registerPlugin(ScrollTrigger);
+
 export interface ScrollRevealTargets {
   hero: HTMLElement;
   navyGlow: HTMLElement;
@@ -47,8 +49,4 @@ export function createScrollReveal(targets: ScrollRevealTargets) {
     timeline.kill();
     gsap.set(targets.navyGlow, { clearProps: "scaleY,opacity,transformOrigin" });
   };
-}
-
-export function refreshScrollReveal() {
-  ScrollTrigger.refresh();
 }
