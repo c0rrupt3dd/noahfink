@@ -33,16 +33,15 @@ const DAY: Moment[] = [
 export const DAY_START = -1.6;
 export const DAY_END = 3.9;
 
-// lead turns the sun by degrees, away from its place at this time of day.
-export function daylightAt(time: number, lead = { azimuth: 0, height: 0 }) {
+export function daylightAt(time: number) {
   const next = Math.max(1, DAY.findIndex((moment) => moment.time > time));
   const index = time >= DAY[DAY.length - 1].time ? DAY.length - 1 : next;
   const a = DAY[index - 1];
   const b = DAY[index];
   const mix = THREE.MathUtils.clamp((time - a.time) / (b.time - a.time), 0, 1);
   const lerp = (from: number, to: number) => from + (to - from) * mix;
-  const height = THREE.MathUtils.degToRad(Math.max(lerp(a.height, b.height) + lead.height, 2));
-  const azimuth = THREE.MathUtils.degToRad(lerp(a.azimuth, b.azimuth) + lead.azimuth);
+  const height = THREE.MathUtils.degToRad(lerp(a.height, b.height));
+  const azimuth = THREE.MathUtils.degToRad(lerp(a.azimuth, b.azimuth));
   return {
     azimuth,
     direction: new THREE.Vector3(

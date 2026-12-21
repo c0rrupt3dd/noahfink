@@ -69,19 +69,6 @@ body {
   overflow: hidden;
   color: var(--text);
   font-family: var(--font-manrope);
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .day__stage {
-    cursor: grab;
-  }
-
-  .day__stage--held {
-    cursor: grabbing;
-  }
 }
 
 .day__title {
@@ -100,31 +87,6 @@ body {
 .day__title--drawn {
   opacity: 0;
   pointer-events: none;
-}
-
-.day__hint {
-  position: absolute;
-  z-index: 1;
-  right: clamp(1.5rem, 5vw, 5rem);
-  bottom: calc(100lvh - 100svh + clamp(2rem, 6vh, 4rem));
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: rgba(232, 228, 220, 0.66);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms ease;
-}
-
-.day__hint--shown {
-  opacity: 1;
-}
-
-@media (max-width: 767px) {
-  .day__hint {
-    right: auto;
-    left: clamp(1.5rem, 5vw, 5rem);
-    bottom: calc(100lvh - 100svh + clamp(2rem, 6vh, 4rem) + 9.5rem);
-  }
 }
 
 .day__stage canvas {

@@ -41,9 +41,7 @@ export function createFoliage(trees: SchoolModel["trees"]) {
   const position: number[] = [];
   const normal: number[] = [];
   const color: number[] = [];
-  const root: number[] = [];
   const trunks: number[] = [];
-  const trunkRoot: number[] = [];
   const point = new THREE.Vector3();
   const away = new THREE.Vector3();
   const u = new THREE.Vector3();
@@ -51,7 +49,6 @@ export function createFoliage(trees: SchoolModel["trees"]) {
   for (const [x, z, radius, height] of trees) {
     const shrub = height < 3;
     const crown = shrub ? height * 0.5 : height * 0.62;
-    const delay = 0.45 + random() * 0.3;
     const tone = 0.8 + random() * 0.4;
     const lobes = Array.from({ length: shrub ? 1 : 7 }, (_, index) => {
       const angle = index * 2.4 + random();
@@ -76,11 +73,12 @@ export function createFoliage(trees: SchoolModel["trees"]) {
       away.y += 0.25;
       away.normalize();
       const shade = tone * (0.7 + random() * 0.6) * (0.72 + 0.35 * THREE.MathUtils.clamp((point.y - crown) / radius + 0.5, 0, 1));
-      for (const corner of corners) {
-        position.push(corner.x, corner.y, corner.z);
-        normal.push(away.x, away.y, away.z);
-        color.push(shade, shade, shade);
-        root.push(x, z, delay);
+      for (const order of [[0, 1, 2], [0, 2, 1]]) {
+        for (const corner of order) {
+          position.push(...corners[corner].toArray());
+          normal.push(away.x, away.y, away.z);
+          color.push(shade, shade, shade);
+        }
       }
     }
     if (shrub) continue;
@@ -95,7 +93,6 @@ export function createFoliage(trees: SchoolModel["trees"]) {
           [base.x + Math.cos(angle) * size, base.y, base.z + Math.sin(angle) * size];
         const [p, q, r, s] = [ring(start, a, wide), ring(start, b, wide), ring(end, b, wide * 0.5), ring(end, a, wide * 0.5)];
         trunks.push(...p, ...q, ...r, ...p, ...r, ...s);
-        for (let corner = 0; corner < 6; corner += 1) trunkRoot.push(x, z, delay);
       }
     });
   }
@@ -103,10 +100,5 @@ export function createFoliage(trees: SchoolModel["trees"]) {
   leaves.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
   leaves.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
   leaves.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
-  leaves.setAttribute("root", new THREE.Float32BufferAttribute(root, 3));
-  const bark = new THREE.BufferGeometry();
-  bark.setAttribute("position", new THREE.Float32BufferAttribute(trunks, 3));
-  bark.setAttribute("root", new THREE.Float32BufferAttribute(trunkRoot, 3));
-  bark.computeVertexNormals();
-  return { leaves, bark };
+  return { leaves, trunks: new Float32Array(trunks) };
 }

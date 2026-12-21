@@ -109,12 +109,7 @@ const ROOM = `
     } else {
       vec3 p = eye + ray * floorAt;
       float beam = sunlit(p) * exp(-p.z * 0.13);
-      light = mix(SKY, vec3(1.0), 0.4 * exp(-p.z * 0.4)) * beam * 1.15;
-      vec3 bounce = vec3(ray.x, -ray.y, ray.z);
-      vec3 q = p + bounce * (p.z / -bounce.z);
-      float rough = 0.02 + p.z * 0.045;
-      float mirror = smoothstep(-rough, rough, letter(q.xy));
-      light += mirror * outside(bounce) * vec3(0.45, 0.72, 1.0) * (0.015 + 0.25 * pow(1.0 - max(bounce.y, 0.0), 6.0)) * exp(-p.z * 0.25);
+      light = mix(SKY, vec3(1.0), 0.4 * exp(-p.z * 0.4)) * beam * 0.6;
       light += SKY * 0.012 * exp(-p.z * 0.4);
     }
     vec2 spread = 1.0 / vec2(textureSize(haze, 0));
@@ -122,7 +117,7 @@ const ROOM = `
     float fog = 0.0;
     for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++)
       fog += texture2D(haze, at + (vec2(x, y) * 2.0 - 1.0) * spread).r * 0.25;
-    light += mix(DEEP, SKY, 0.6) * fog * 0.95 + vec3(1.0) * fog * fog * 0.2;
+    light += mix(DEEP, SKY, 0.6) * fog * 0.5 + vec3(1.0) * fog * fog * 0.08;
     light = 1.0 - exp(-light * power * 1.5);
     gl_FragColor = vec4(light, opacity);
     #include <colorspace_fragment>

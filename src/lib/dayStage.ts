@@ -16,16 +16,11 @@ const TURN = 0.22;
 const TRAVEL = 0.3;
 const HOME = new THREE.Vector3(60, 8, -39);
 
-// Sun offset in degrees when the pointer is at the edge of the screen.
-const SUN_REACH = { azimuth: 42, height: 14 };
-const NIGHT = 2.7;
-const TOUCH_RADIUS = 46;
-
 const { clamp, smoothstep, degToRad, damp } = THREE.MathUtils;
 
-function viewDirection(index: number, time: number, yaw = 0) {
+function viewDirection(index: number, time: number) {
   const { angle, height } = VIEWS[index];
-  const turned = angle + yaw + (clamp(time, -0.5, DAY_END) - index - 0.5) * TURN;
+  const turned = angle + (clamp(time, -0.5, DAY_END) - index - 0.5) * TURN;
   return new THREE.Vector3(
     Math.sin(turned) * Math.cos(height), Math.sin(height), Math.cos(turned) * Math.cos(height),
   );
@@ -62,10 +57,9 @@ export interface DayStageTargets {
   captions: HTMLElement[];
   closing: HTMLElement | null;
   title: HTMLElement;
-  hints: { turn: HTMLElement; lamps: HTMLElement };
 }
 
-export function createDayStage({ section, stage, captions, closing, title, hints }: DayStageTargets) {
+export function createDayStage({ section, stage, captions, closing, title }: DayStageTargets) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const abort = new AbortController();
   const schools: (SchoolScene | undefined)[] = [];
@@ -105,7 +99,7 @@ export function createDayStage({ section, stage, captions, closing, title, hints
     const rise = spread * Math.sin(VIEWS[index].height) + 7;
     const distance = Math.max(rise * 1.3, (spread / aspect) * (portrait ? 0.95 : 1.15)) /
       Math.tan(degToRad(camera.fov / 2)) + spread * 0.4;
-    const direction = viewDirection(index, time, yaw);
+    const direction = viewDirection(index, time);
     const right = new THREE.Vector3(direction.z, 0, -direction.x).normalize();
     const shift = offset * (spread * 1.7 + distance * Math.tan(degToRad(camera.fov / 2)) * aspect);
     const target = new THREE.Vector3(0, 4, 0).addScaledVector(right, shift);
@@ -116,21 +110,13 @@ export function createDayStage({ section, stage, captions, closing, title, hints
     camera.lookAt(target);
     camera.setViewOffset(width, height, portrait ? 0 : -width * 0.1, height * 0.07, width, height);
     renderer.clearDepth();
-    school.haloScale(renderer.domElement.height / 2 / Math.tan(degToRad(camera.fov / 2)));
     renderer.render(school.scene, camera);
   };
 
-  // Where the visitor holds the light, -1 to 1 on both axes, and how it follows.
-  const wanted = new THREE.Vector2(-0.35, 0);
-  const light = new THREE.Vector2(-1.3, -0.6);
-  let steered = 0;
-  let yaw = 0;
-  let spin = 0;
+  // Where the light behind the name stands, -1 to 1 on both axes.
+  const wanted = new THREE.Vector2(-0.3, 0);
+  const light = wanted.clone();
   let power = reducedMotion.matches ? 1 : 0;
-  const drag = { id: -1, x: 0, moved: 0 };
-  const used = { turn: false, lamps: false };
-
-  const showHint = (hint: HTMLElement, shown: boolean) => hint.classList.toggle("day__hint--shown", shown);
 
   const render = (time: number) => {
     let position = 0;
@@ -152,17 +138,13 @@ export function createDayStage({ section, stage, captions, closing, title, hints
       closing.style.visibility = shown > 0 ? "visible" : "hidden";
     }
     const { clientWidth: width, clientHeight: height } = stage;
-    showHint(hints.turn, !used.turn && time > 0.3 && time < 0.75);
-    showHint(hints.lamps, !used.lamps && time > NIGHT + 0.25 && time < DAY_END);
     if (!renderer || !width || !height) return;
-    const day = daylightAt(time, {
-      azimuth: light.x * SUN_REACH.azimuth * steered, height: light.y * SUN_REACH.height * steered,
-    });
+    const day = daylightAt(time);
     const uniforms = horizon.material.uniforms;
     uniforms.tint.value.copy(day.glow);
     uniforms.power.value = day.glowPower;
     const sunSide = (index: number) => {
-      const view = viewDirection(index, time, yaw);
+      const view = viewDirection(index, time);
       return Math.sin(day.azimuth - Math.atan2(view.x, view.z));
     };
     const from = Math.floor(position);
@@ -185,8 +167,7 @@ export function createDayStage({ section, stage, captions, closing, title, hints
     chapters.forEach((_, index) => {
       const offset = position - index;
       if (Math.abs(offset) >= 0.98) return;
-      schools[index]?.light(day);
-      schools[index]?.build(reducedMotion.matches ? 1 : smoothstep(time, index - 0.12, index + 0.42));
+      schools[index]?.light(day, time);
       drawSchool(index, offset, time, width, height);
     });
   };
@@ -210,24 +191,15 @@ export function createDayStage({ section, stage, captions, closing, title, hints
     const delta = Math.min((now - last) / 1000, 0.1);
     last = now;
     if (schools.filter(Boolean).length === chapters.length) keepPace(delta);
-    const before = current;
     const still = reducedMotion.matches;
     current = still || Math.abs(target - current) < 0.0004
       ? target : current + (target - current) * (1 - Math.exp(-delta * 6));
-    const inRoom = current < 0.2;
-    if (inRoom && nameWall?.ready) power = Math.min(power + delta / 2.8, 1);
-    const drift = inRoom && !still && !steered ? Math.sin(now / 3800) * 0.45 : 0;
-    light.x = still ? wanted.x : damp(light.x, wanted.x + drift, 2.6, delta);
-    light.y = still ? wanted.y : damp(light.y, wanted.y, 2.6, delta);
-    if (drag.id < 0) {
-      yaw = (yaw + spin * delta) * Math.exp(-Math.abs(current - before) * 5);
-      spin = still ? 0 : spin * Math.exp(-delta * 3);
-    }
+    if (nameWall?.ready) power = Math.min(power + delta / 2.8, 1);
+    light.x = still ? wanted.x : damp(light.x, wanted.x, 2, delta);
+    light.y = still ? wanted.y : damp(light.y, wanted.y, 2, delta);
     render(current);
-    const glowing = schools.map((school) => school?.glowWindows(current, delta)).some(Boolean);
-    const settled = current === target && !glowing && drag.id < 0 && Math.abs(spin) < 0.002
-      && Math.abs(light.x - wanted.x) + Math.abs(light.y - wanted.y) < 0.002;
-    frame = settled && (!inRoom || still) ? 0 : requestAnimationFrame(step);
+    const settled = current === target && (current > 0.2 || (power === 1 && light.distanceTo(wanted) < 0.002));
+    frame = settled ? 0 : requestAnimationFrame(step);
   };
   const wake = () => {
     if (frame) return;
@@ -238,43 +210,10 @@ export function createDayStage({ section, stage, captions, closing, title, hints
     if (current !== readTime()) wake();
   };
 
-  const touchWindows = (x: number, y: number, radius = TOUCH_RADIUS) => {
-    if (current < NIGHT) return;
-    if (schools[2]?.touchWindows(camera, x, y, radius, stage.clientWidth, stage.clientHeight)) used.lamps = true;
-  };
   const onPointerMove = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse" || current > 0) return;
     const { left, top, width, height } = stage.getBoundingClientRect();
-    const [x, y] = [event.clientX - left, event.clientY - top];
-    if (event.pointerType === "mouse" || current < 0) {
-      wanted.set(clamp((x / width) * 2 - 1, -1, 1), clamp(1 - (y / height) * 2, -1, 1));
-      steered = 1;
-    }
-    if (drag.id === event.pointerId && current > 0.1) {
-      const moved = event.clientX - drag.x;
-      drag.x = event.clientX;
-      drag.moved += Math.abs(moved);
-      const angle = (-moved / width) * (width < height ? 2.4 : 3.6);
-      yaw += angle;
-      spin = clamp(angle * 60, -3, 3);
-      if (drag.moved > 40) used.turn = true;
-    }
-    touchWindows(x, y);
-    wake();
-  };
-  const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 || (event.target as Element).closest("a")) return;
-    Object.assign(drag, { id: event.pointerId, x: event.clientX, moved: 0 });
-    spin = 0;
-    stage.setPointerCapture(event.pointerId);
-    stage.classList.add("day__stage--held");
-    const { left, top } = stage.getBoundingClientRect();
-    touchWindows(event.clientX - left, event.clientY - top, TOUCH_RADIUS * 1.3);
-    wake();
-  };
-  const onPointerEnd = (event: PointerEvent) => {
-    if (drag.id !== event.pointerId) return;
-    drag.id = -1;
-    stage.classList.remove("day__stage--held");
+    wanted.set(((event.clientX - left) / width) * 1.2 - 0.6, 0.4 - ((event.clientY - top) / height) * 0.8);
     wake();
   };
   const resize = () => {
@@ -285,9 +224,6 @@ export function createDayStage({ section, stage, captions, closing, title, hints
   observer.observe(stage);
   window.addEventListener("scroll", onScroll, { passive: true });
   stage.addEventListener("pointermove", onPointerMove);
-  stage.addEventListener("pointerdown", onPointerDown);
-  stage.addEventListener("pointerup", onPointerEnd);
-  stage.addEventListener("pointercancel", onPointerEnd);
 
   if (renderer) {
     chapters.forEach(async ({ id }, index) => {
@@ -296,7 +232,7 @@ export function createDayStage({ section, stage, captions, closing, title, hints
         if (abort.signal.aborted) return;
         const school = createSchoolScene(model, VIEWS[index].focus, id === "rossall"
           ? { near: HOME, viewer: viewDirection(index, DAY_END) } : undefined);
-        school.light(daylightAt(index + 0.5));
+        school.light(daylightAt(index + 0.5), index + 0.5);
         await renderer.compileAsync(school.scene, camera);
         if (abort.signal.aborted) {
           school.dispose();
@@ -318,9 +254,6 @@ export function createDayStage({ section, stage, captions, closing, title, hints
     observer.disconnect();
     window.removeEventListener("scroll", onScroll);
     stage.removeEventListener("pointermove", onPointerMove);
-    stage.removeEventListener("pointerdown", onPointerDown);
-    stage.removeEventListener("pointerup", onPointerEnd);
-    stage.removeEventListener("pointercancel", onPointerEnd);
     nameWall?.dispose();
     title.classList.remove("day__title--drawn");
     schools.forEach((school) => school?.dispose());
