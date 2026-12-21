@@ -114,8 +114,9 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
   };
 
   // Where the light behind the name stands, -1 to 1 on both axes.
-  const wanted = new THREE.Vector2(-0.3, 0);
-  const light = wanted.clone();
+  const wanted = new THREE.Vector2(-0.35, 0);
+  const light = reducedMotion.matches ? wanted.clone() : new THREE.Vector2(-1.3, -0.6);
+  let steered = false;
   let power = reducedMotion.matches ? 1 : 0;
 
   const render = (time: number) => {
@@ -195,10 +196,12 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
     current = still || Math.abs(target - current) < 0.0004
       ? target : current + (target - current) * (1 - Math.exp(-delta * 6));
     if (nameWall?.ready) power = Math.min(power + delta / 2.8, 1);
-    light.x = still ? wanted.x : damp(light.x, wanted.x, 2, delta);
-    light.y = still ? wanted.y : damp(light.y, wanted.y, 2, delta);
+    const inRoom = current < 0.2;
+    const drift = steered ? 0 : Math.sin(now / 3800) * 0.45;
+    light.x = still ? wanted.x : damp(light.x, wanted.x + drift, 2.6, delta);
+    light.y = still ? wanted.y : damp(light.y, wanted.y, 2.6, delta);
     render(current);
-    const settled = current === target && (current > 0.2 || (power === 1 && light.distanceTo(wanted) < 0.002));
+    const settled = current === target && (!inRoom || (power === 1 && (still || (steered && light.distanceTo(wanted) < 0.002))));
     frame = settled ? 0 : requestAnimationFrame(step);
   };
   const wake = () => {
@@ -211,9 +214,10 @@ export function createDayStage({ section, stage, captions, closing, title }: Day
   };
 
   const onPointerMove = (event: PointerEvent) => {
-    if (event.pointerType !== "mouse" || current > 0) return;
+    if (current > 0) return;
     const { left, top, width, height } = stage.getBoundingClientRect();
-    wanted.set(((event.clientX - left) / width) * 1.2 - 0.6, 0.4 - ((event.clientY - top) / height) * 0.8);
+    wanted.set(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2);
+    steered = true;
     wake();
   };
   const resize = () => {
