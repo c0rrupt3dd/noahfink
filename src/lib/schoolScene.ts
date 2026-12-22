@@ -7,6 +7,7 @@ const SKY_LIGHTS = 8;
 const PANE_VALUES = 18;
 const LIT_GROUPS = 4;
 const LIT_SHARE = 0.16;
+const ROOM_RADIUS = 2;
 const LAMP = new THREE.Color("#ff9a42");
 
 interface Home {
@@ -104,34 +105,37 @@ function withPanes(geometry: THREE.BufferGeometry, random: () => number) {
 }
 
 // Splits window panes into dark ones and groups that light up in the evening.
-// The pane nearest to home.near that the viewer can see stays lit until the end.
+// The room at home.near, found by its nearest pane the viewer can see, stays lit until the end.
 function sortPanes(glass: Float32Array, solid: THREE.Mesh, random: () => number, home?: Home) {
   const panes = Array.from({ length: glass.length / PANE_VALUES }, (_, index) =>
     glass.subarray(index * PANE_VALUES, (index + 1) * PANE_VALUES));
   const groups: number[][] = Array.from({ length: LIT_GROUPS }, () => []);
   const dark: number[] = [];
-  let last: Float32Array | undefined;
+  const room = new Set<Float32Array>();
   if (home) {
     const ray = new THREE.Raycaster();
-    last = panes
+    const nearest = panes
       .map((pane) => ({
         // Off centre, because the frame bars cross the middle.
         pane, centre: new THREE.Vector3(pane[0], pane[1], pane[2]).lerp(new THREE.Vector3(pane[6], pane[7], pane[8]), 0.3),
       }))
       .sort((a, b) => a.centre.distanceTo(home.near) - b.centre.distanceTo(home.near))
-      .slice(0, 40)
-      .find(({ centre }) => {
-        ray.set(centre.clone().addScaledVector(home.viewer, 0.02), home.viewer);
-        return ray.intersectObject(solid).length === 0;
-      })?.pane;
+      .slice(0, 40);
+    const seen = nearest.find(({ centre }) => {
+      ray.set(centre.clone().addScaledVector(home.viewer, 0.02), home.viewer);
+      return ray.intersectObject(solid).length === 0;
+    });
+    for (const { pane, centre } of nearest) {
+      if (seen && centre.distanceTo(seen.centre) < ROOM_RADIUS) room.add(pane);
+    }
   }
   for (const pane of panes) {
-    if (pane === last) continue;
+    if (room.has(pane)) continue;
     const chance = random();
     const target = home && chance < LIT_SHARE ? groups[Math.floor((chance / LIT_SHARE) * LIT_GROUPS)] : dark;
     for (const value of pane) target.push(value);
   }
-  return { dark, groups, last: last ?? new Float32Array() };
+  return { dark, groups, last: Float32Array.from([...room].flatMap((pane) => [...pane])) };
 }
 
 function shadowLight(radius: number, mapSize: number, softness: number) {
