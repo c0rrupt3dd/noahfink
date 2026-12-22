@@ -166,6 +166,28 @@ def dormers(model, r, sign, pitch, blockers, width=2):
         volume(model, d, (), small=True)
 
 
+def bay(model, r, sign, u, storeys=3, wide=1.9, front=1.2, reach=1.1):
+    """A canted stone bay window up to the eaves. Returns its footprint."""
+    foot = [np.array(r.at(u + o, sign * (r.half + v), 0)[::2]) for o, v in ((-wide, 0), (-front, reach), (front, reach), (wide, 0))]
+    centre = np.array(r.at(u, sign * r.half, 0)[::2])
+    storey, top = r.eave / storeys, r.eave - .15
+    for a, b in zip(foot, foot[1:]):
+        wall = Wall(model, a, b, (a + b) / 2 - centre)
+        w = wall.length
+        lights = (1 / 3, 2 / 3) if w > 2 else (.5,)
+        built = wall.build('stone', [(0, 0), (w, 0), (w, top), (0, top)], [
+            {'box': (.2, w - .2, storey * i + .95, storey * i + 2.75), 'frame': 'frame', 'width': .08, 'depth': .16,
+             'mullions': lights, 'transoms': (.66,), 'reveal': 'stone'} for i in range(storeys)])
+        for o in built:
+            wall.ledge('stone', 0, w, o['box'][2] - .16, o['box'][2], .1)
+            wall.ledge('stone', 0, w, o['box'][3] + .06, o['box'][3] + .24, .08)
+        wall.ledge('stone', 0, w, .55, .72, .1)
+        wall.ledge('stone', 0, w, top - .22, top, .16)
+    shape = Polygon(foot)
+    model.flat('lead', shape.buffer(.16, join_style='mitre'), top + .01)
+    return shape
+
+
 def chimney(model, east, north, base, top, angle, wide=2.2):
     x, z = spot(east, north)
     base, top = base - GROUND, top - GROUND
@@ -293,8 +315,9 @@ def build():
     everything = [*ranges, *gables]
     footprint = [(r.shape, r.eave) for r in everything]
     gate = (rectangle(spot(493.4, 918.5), math.radians(5), 16, 9), 14)
+    projection = (bay(model, west, -1, 56), west.eave)
     for index, r in enumerate(everything):
-        volume(model, r, [f for i, f in enumerate(footprint) if i != index] + [gate])
+        volume(model, r, [f for i, f in enumerate(footprint) if i != index] + [gate, projection])
     for r, signs, pitch in [(west, (1, -1), 5), (north[0], (1, -1), 4.6), (north[2], (1, -1), 4.6), (north[3], (1, -1), 5), (east[0], (1, -1), 6), (east[1], (1, -1), 5.4),
                             (ranges[11], (1, -1), 5), (ranges[12], (1, -1), 6)]:
         blocked = [f for f in footprint if f[0] is not r.shape] + [gate]
@@ -305,7 +328,7 @@ def build():
                             (460, 942.9, 17, 22), (487, 938.2, 16.5, 21.6), (494.4, 931, 17, 22.4), (491.2, 907, 17, 22.6), (488.8, 890.5, 17, 22),
                             (486, 872, 17, 22), (484, 853, 17, 22), (497, 838.3, 17, 21.8), (511.2, 850, 16.6, 21.4), (518.6, 892, 12, 16.4), (398.9, 862, 17, 21.6)]:
         chimney(model, e, n, base, top, lean)
-    for e, n, base, top in [(385.6, 931, 14, 23), (383.4, 902, 14, 23), (483.4, 889, 13, 21.5), (481.9, 871, 13, 21.5)]:
+    for e, n, base, top in [(385.6, 931, 14, 23), (381.4, 905.6, 14, 23), (483.4, 889, 13, 21.5), (481.9, 871, 13, 21.5)]:
         chimney(model, e, n, base, top, lean + math.pi / 2, 1.7)
     gatehouse(model)
     tower(model, 474.6, 862, 4.6, 26, 'grey stone', 'stone')
