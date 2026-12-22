@@ -13,7 +13,7 @@ const VIEWS = [
 ];
 const TURN = 0.22;
 const TRAVEL = 0.3;
-const HOME = new THREE.Vector3(-56, 8.8, -9.5);
+const HOME = new THREE.Vector3(-55.4, 5.9, -8.6);
 
 const { clamp, smoothstep, degToRad } = THREE.MathUtils;
 
