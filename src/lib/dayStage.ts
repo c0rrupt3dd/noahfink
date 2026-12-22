@@ -103,7 +103,7 @@ export function createDayStage({ section, stage, captions, closing }: DayStageTa
     camera.far = distance * 4;
     camera.position.copy(target).addScaledVector(direction, distance);
     camera.lookAt(target);
-    camera.setViewOffset(width, height, portrait ? 0 : -width * 0.1, height * 0.07, width, height);
+    camera.setViewOffset(width, height, portrait ? 0 : -width * 0.1, height * (portrait ? 0.01 : 0.07), width, height);
     renderer.clearDepth();
     renderer.render(school.scene, camera);
   };

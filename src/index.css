@@ -202,9 +202,24 @@ body {
   z-index: 1;
   left: clamp(1.5rem, 5vw, 5rem);
   right: clamp(1.5rem, 5vw, 5rem);
-  bottom: calc(100lvh - 100svh + clamp(2rem, 6vh, 4rem));
+  bottom: calc(100lvh - 100dvh + clamp(2rem, 6vh, 4rem));
   opacity: 0;
   visibility: hidden;
+}
+
+@media (orientation: portrait) {
+  .day__caption,
+  .day__closing {
+    bottom: calc(100lvh - 100dvh + env(safe-area-inset-bottom) + 2.75rem);
+    transition: bottom 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day__caption,
+  .day__closing {
+    transition: none;
+  }
 }
 
 .day__place {
