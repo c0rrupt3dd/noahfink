@@ -12,7 +12,7 @@ from shapely.geometry import LineString, Point, Polygon
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'sources/buildings'
-OUTPUT = ROOT / 'public/models'
+OUTPUT = ROOT / 'src/assets/models'
 PRECISION = .01
 
 

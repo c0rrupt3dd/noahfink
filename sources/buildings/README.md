@@ -53,4 +53,4 @@ Photographs were consulted as references and are not bundled or redistributed in
 
 ## Rebuilding
 
-Install Python dependencies from `scripts/buildings/requirements.txt`, then run `python scripts/buildings/rebuild.py`. All retained inputs are local; rebuilding needs no external services. Generated meshes live in `public/models/`; each `.bin` is gzip with a JSON header (materials, trees) followed by 16-bit coordinates in centimetres, grouped by material. The renderer fetches assets independently and does not bundle them into the application JavaScript.
+Install Python dependencies from `scripts/buildings/requirements.txt`, then run `python scripts/buildings/rebuild.py`. All retained inputs are local; rebuilding needs no external services. Generated meshes live in `src/assets/models/`; each `.bin` is gzip with a JSON header (materials, trees) followed by 16-bit coordinates in centimetres, grouped by material. The renderer fetches assets independently and does not bundle them into the application JavaScript.

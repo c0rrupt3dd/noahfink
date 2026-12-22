@@ -11,8 +11,11 @@ interface Header {
   groups: { name: string; color: string; count: number }[];
 }
 
+// Bundled so every new model gets a new file name and browsers never show a stale one.
+const files = import.meta.glob<string>("../assets/models/*.bin", { query: "?url", import: "default", eager: true });
+
 export async function loadSchool(id: string, signal: AbortSignal): Promise<SchoolModel> {
-  const response = await fetch(`${import.meta.env.BASE_URL}models/${id}.bin`, { signal });
+  const response = await fetch(files[`../assets/models/${id}.bin`], { signal });
   if (!response.ok || !response.body) throw new Error(`Model unavailable: ${id}`);
   const buffer = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   const length = new DataView(buffer).getUint32(0, true);
