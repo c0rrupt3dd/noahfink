@@ -13,7 +13,7 @@ const VIEWS = [
 ];
 const TURN = 0.22;
 const TRAVEL = 0.3;
-const HOME = new THREE.Vector3(-55.4, 5.9, -8.6);
+const LAST_LIGHT = new THREE.Vector3(-55.4, 5.9, -8.6);
 
 const { clamp, smoothstep, degToRad } = THREE.MathUtils;
 
@@ -183,7 +183,7 @@ export function createDayStage({ section, stage, captions, closing }: DayStageTa
         const model = await loadSchool(id, abort.signal);
         if (abort.signal.aborted) return;
         const school = createSchoolScene(model, VIEWS[index].focus, id === "rossall"
-          ? { near: HOME, viewer: viewDirection(index, DAY_END) } : undefined);
+          ? { near: LAST_LIGHT, viewer: viewDirection(index, DAY_END) } : undefined);
         school.light(daylightAt(index + 0.5), index + 0.5);
         await renderer.compileAsync(school.scene, camera);
         if (abort.signal.aborted) {

@@ -7,10 +7,10 @@ const SKY_LIGHTS = 8;
 const PANE_VALUES = 18;
 const LIT_GROUPS = 4;
 const LIT_SHARE = 0.16;
-const ROOM_RADIUS = 2;
+const LAST_LIGHT_RADIUS = 2;
 const LAMP = new THREE.Color("#ff9a42");
 
-interface Home {
+interface LastLight {
   near: THREE.Vector3;
   viewer: THREE.Vector3;
 }
@@ -105,37 +105,37 @@ function withPanes(geometry: THREE.BufferGeometry, random: () => number) {
 }
 
 // Splits window panes into dark ones and groups that light up in the evening.
-// The room at home.near, found by its nearest pane the viewer can see, stays lit until the end.
-function sortPanes(glass: Float32Array, solid: THREE.Mesh, random: () => number, home?: Home) {
+// The window nearest to lastLight.near that the viewer can see stays lit until the end.
+function sortPanes(glass: Float32Array, solid: THREE.Mesh, random: () => number, lastLight?: LastLight) {
   const panes = Array.from({ length: glass.length / PANE_VALUES }, (_, index) =>
     glass.subarray(index * PANE_VALUES, (index + 1) * PANE_VALUES));
   const groups: number[][] = Array.from({ length: LIT_GROUPS }, () => []);
   const dark: number[] = [];
-  const room = new Set<Float32Array>();
-  if (home) {
+  const lit = new Set<Float32Array>();
+  if (lastLight) {
     const ray = new THREE.Raycaster();
     const nearest = panes
       .map((pane) => ({
         // Off centre, because the frame bars cross the middle.
         pane, centre: new THREE.Vector3(pane[0], pane[1], pane[2]).lerp(new THREE.Vector3(pane[6], pane[7], pane[8]), 0.3),
       }))
-      .sort((a, b) => a.centre.distanceTo(home.near) - b.centre.distanceTo(home.near))
+      .sort((a, b) => a.centre.distanceTo(lastLight.near) - b.centre.distanceTo(lastLight.near))
       .slice(0, 40);
     const seen = nearest.find(({ centre }) => {
-      ray.set(centre.clone().addScaledVector(home.viewer, 0.02), home.viewer);
+      ray.set(centre.clone().addScaledVector(lastLight.viewer, 0.02), lastLight.viewer);
       return ray.intersectObject(solid).length === 0;
     });
     for (const { pane, centre } of nearest) {
-      if (seen && centre.distanceTo(seen.centre) < ROOM_RADIUS) room.add(pane);
+      if (seen && centre.distanceTo(seen.centre) < LAST_LIGHT_RADIUS) lit.add(pane);
     }
   }
   for (const pane of panes) {
-    if (room.has(pane)) continue;
+    if (lit.has(pane)) continue;
     const chance = random();
-    const target = home && chance < LIT_SHARE ? groups[Math.floor((chance / LIT_SHARE) * LIT_GROUPS)] : dark;
+    const target = lastLight && chance < LIT_SHARE ? groups[Math.floor((chance / LIT_SHARE) * LIT_GROUPS)] : dark;
     for (const value of pane) target.push(value);
   }
-  return { dark, groups, last: Float32Array.from([...room].flatMap((pane) => [...pane])) };
+  return { dark, groups, last: Float32Array.from([...lit].flatMap((pane) => [...pane])) };
 }
 
 function shadowLight(radius: number, mapSize: number, softness: number) {
@@ -153,7 +153,7 @@ function shadowLight(radius: number, mapSize: number, softness: number) {
   return light;
 }
 
-export function createSchoolScene(model: SchoolModel, focus: number, home?: Home) {
+export function createSchoolScene(model: SchoolModel, focus: number, lastLight?: LastLight) {
   const scene = new THREE.Scene();
   const random = createRandom(97);
   const glow = { value: new THREE.Color() };
@@ -174,7 +174,7 @@ export function createSchoolScene(model: SchoolModel, focus: number, home?: Home
   leaves.material.color.set("#5f6b45");
 
   const glassTint = pick((name) => name === "glass")[0];
-  const panes = sortPanes(glassTint.position, solid, random, home);
+  const panes = sortPanes(glassTint.position, solid, random, lastLight);
   const glassMaterial = createMaterial(focus, glow, { glass: true });
   const glass = new THREE.Mesh(
     withPanes(colored([{ color: glassTint.color, position: panes.dark }, ...pick((name) => name === "glazing")]), random),
