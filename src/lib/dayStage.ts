@@ -8,7 +8,7 @@ import { createSchoolScene, type SchoolScene } from "./schoolScene";
 // Focus is the radius in metres that has to stay in frame.
 const VIEWS = [
   { angle: -0.1, height: 0.42, focus: 53 },
-  { angle: -0.32, height: 0.48, focus: 47 },
+  { angle: -0.6, height: 0.46, focus: 47 },
   { angle: 1.3, height: 0.4, focus: 78 },
 ];
 const TURN = 0.22;

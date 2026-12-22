@@ -23,7 +23,11 @@ Address: Austraße 21, 74613 Öhringen. Confirmed by [the school](https://www.ks
 - The detailed circular façade footprint comes directly from the survey. The supplied LoD2 shell is flat-roofed, height 11.97 metres; it does not capture the complex upper roof or open ground-floor undercroft.
 - [Architectural record and photographs, Architektenkammer Baden-Württemberg](https://www.akbw.de/baukultur/beispielhaftes-bauen/datenbank-beispielhaftes-bauen/beispielhaftes-bauen/objekt/kaufmaennische-schule-mit-sporthalle-277).
 - [Current school façade photograph](https://www.ksoe.de/images/IMG_6145.JPG).
-- Raised wing, support columns, inclined roof, sunshades, parapets and curtain-wall grid are photo-informed additions. Their exact locations, counts and dimensions are approximate. The hall roof, planted roof, neighbouring sports hall, paths and trees were placed from the official LGL aerial image (DOP20).
+- Terrain: LGL DGM1 (2024), reduced to a 2 m grid in centimetres above the school's ground level. Retained as `ksoe-ground.csv`. Source: https://opengeodata.lgl-bw.de/data/dgm/dgm1_32_535_5450_2_bw.zip
+- Heights of the leaning concrete wall, stair tower, hall roof, sports hall, roof equipment and trees were read from the LGL surface model DOM1 (2024). Source: https://opengeodata.lgl-bw.de/data/dom1/dom1_32_535_5450_2_bw.zip
+- The courtyard side follows the photographs in the architectural record: window bands, painted corridor walls (Erich Wiesner), stair tower with its flights, foot and column, open passage. The order of the wall colours is approximate.
+- The architects describe the sloping concrete wall, glass stairway and triangular roof on their [project page](http://web.archive.org/web/20240806120112/https://www.behnisch-partner.de/projects/educational-buildings/professional-school-of-economics). No drawings were found.
+- No photograph of the northern end of the ring was found; it is glazed like the southern end. Support columns, sunshades and parapets are approximate. Paths, planted roof and tree positions come from the official LGL aerial image (DOP20).
 
 ## Rossall School
 
@@ -44,7 +48,7 @@ Address: Broadway, Fleetwood, Lancashire FY7 8JW. [Official location page](https
 
 ## Attribution and licensing
 
-German shells and aerial images: © Landesamt für Geoinformation und Landentwicklung Baden-Württemberg (LGL), 2026. [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Sources transformed into local coordinates, triangulated, and supplemented with interpreted details. [LGL open-data information](https://www.lgl-bw.de/Produkte/Open-Data/).
+German shells, elevation models and aerial images: © Landesamt für Geoinformation und Landentwicklung Baden-Württemberg (LGL), 2026. [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Sources transformed into local coordinates, triangulated, and supplemented with interpreted details. [LGL open-data information](https://www.lgl-bw.de/Produkte/Open-Data/).
 
 Rossall footprints: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Derived footprint/geometry data is available with the retained source and rebuild script under the same database licence.
 

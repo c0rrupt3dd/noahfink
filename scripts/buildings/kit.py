@@ -26,8 +26,9 @@ def unit(v):
 
 
 class Model:
-    def __init__(self, name, palette, seed=7):
+    def __init__(self, name, palette, seed=7, relief=False):
         self.name = name
+        self.relief = relief
         self.palette = palette
         self.groups = {key: [] for key in palette}
         self.trees = []
@@ -77,15 +78,16 @@ class Model:
             for i in range(sides):
                 self.quad(m, at(r0, y0, i), at(r0, y0, i + 1), at(r1, y1, i + 1), at(r1, y1, i))
 
-    def tree(self, x, z, radius, height=None):
-        self.trees.append([round(x, 2), round(z, 2), round(radius, 2),
-                           round(height or radius * self.random.uniform(2, 2.6), 2)])
+    def tree(self, x, z, radius, height=None, base=0):
+        tree = [round(x, 2), round(z, 2), round(radius, 2), round(height or radius * self.random.uniform(2, 2.6), 2)]
+        self.trees.append([*tree, round(float(base), 2)] if base else tree)
 
     def save(self, provenance):
         order = [key for key in self.palette if self.groups[key]]
         blob = b''.join(np.round(np.array(self.groups[key]) / PRECISION).astype('<i2').tobytes() for key in order)
         header = json.dumps({
             'id': self.name, 'precision': PRECISION, 'provenance': provenance, 'trees': self.trees,
+            **({'relief': True} if self.relief else {}),
             'groups': [{'name': key, 'color': self.palette[key], 'count': len(self.groups[key])} for key in order],
         }, ensure_ascii=False).encode()
         header += b' ' * (-(len(header) + 4) % 4)

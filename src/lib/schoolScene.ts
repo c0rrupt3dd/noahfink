@@ -3,6 +3,7 @@ import type { Daylight } from "./daylight";
 import { createFoliage, createRandom, type SchoolModel } from "./schoolModel";
 
 const GROUND = new Set(["lawn", "lawn light", "paving", "asphalt"]);
+const GLASS = new Set(["glass", "glazing", "clear"]);
 const SKY_LIGHTS = 8;
 const PANE_VALUES = 18;
 const LIT_GROUPS = 4;
@@ -17,6 +18,8 @@ interface LastLight {
 
 interface Surface {
   ground?: boolean;
+  relief?: boolean;
+  clear?: boolean;
   glass?: boolean;
   plain?: boolean;
 }
@@ -37,11 +40,11 @@ const SHADOW_VERTEX = THREE.ShaderChunk.shadowmap_vertex.replace(
     vec3(directionalShadowMatrix[ i ][0][2], directionalShadowMatrix[ i ][1][2], directionalShadowMatrix[ i ][2][2])))`,
 );
 
-function createMaterial(focus: number, glow: { value: THREE.Color }, { ground, glass, plain }: Surface) {
+function createMaterial(focus: number, glow: { value: THREE.Color }, { ground, relief, glass, clear, plain }: Surface) {
   const material = new THREE.MeshLambertMaterial({
-    vertexColors: true, side: plain ? THREE.FrontSide : THREE.DoubleSide, transparent: true, depthWrite: !ground,
+    vertexColors: true, side: plain ? THREE.FrontSide : THREE.DoubleSide, transparent: true, depthWrite: clear ? false : !ground || relief,
   });
-  material.customProgramCacheKey = () => `${focus}-${ground}-${glass}-${plain}`;
+  material.customProgramCacheKey = () => `${focus}-${ground}-${glass}-${clear}-${plain}`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.skyGlow = glow;
     shader.vertexShader = shader.vertexShader
@@ -73,7 +76,7 @@ function createMaterial(focus: number, glow: { value: THREE.Color }, { ground, g
       .replace("#include <opaque_fragment>", `
         ${surface}
         float reach = 1.0 - smoothstep(${(focus * 0.85).toFixed(1)}, ${(focus * 1.7).toFixed(1)}, length(vSpot.xz));
-        diffuseColor.a = ${ground ? "reach * reach" : "reach"};
+        diffuseColor.a = ${ground ? "reach * reach" : clear ? "reach * (0.2 + edge * 0.6)" : "reach"};
         #include <opaque_fragment>`);
   };
   return material;
@@ -162,14 +165,14 @@ export function createSchoolScene(model: SchoolModel, focus: number, lastLight?:
   const barkColor = pick((name) => name === "trunk")[0]?.color ?? "#4b4038";
 
   const solid = new THREE.Mesh(
-    colored([...pick((name) => !GROUND.has(name) && name !== "glass" && name !== "glazing"), { color: barkColor, position: foliage.trunks }]),
+    colored([...pick((name) => !GROUND.has(name) && !GLASS.has(name)), { color: barkColor, position: foliage.trunks }]),
     createMaterial(focus, glow, {}),
   );
   const surfaces = pick((name) => GROUND.has(name)).map(({ color, position }) => ({
     color,
-    position: position.map((value, index) => (index % 3 === 1 && value < 0.1 ? 0.02 : value)),
+    position: position.map((value, index) => (!model.relief && index % 3 === 1 && value < 0.1 ? 0.02 : value)),
   }));
-  const ground = new THREE.Mesh(colored(surfaces), createMaterial(focus, glow, { ground: true }));
+  const ground = new THREE.Mesh(colored(surfaces), createMaterial(focus, glow, { ground: true, relief: model.relief }));
   const leaves = new THREE.Mesh(foliage.leaves, createMaterial(focus, glow, { plain: true }));
   leaves.material.color.set("#5f6b45");
 
@@ -185,9 +188,13 @@ export function createSchoolScene(model: SchoolModel, focus: number, lastLight?:
     material.emissive.copy(LAMP);
     return new THREE.Mesh(withPanes(colored([{ color: glassTint.color, position }]), random), material);
   });
-  const meshes = [solid, ground, leaves, glass, ...lamps];
+  const clear = new THREE.Mesh(
+    withPanes(colored(pick((name) => name === "clear")), random), createMaterial(focus, glow, { glass: true, clear: true }),
+  );
+  const meshes = [solid, ground, leaves, glass, clear, ...lamps];
   for (const mesh of meshes) mesh.castShadow = mesh.receiveShadow = true;
-  ground.castShadow = false;
+  ground.castShadow = clear.castShadow = false;
+  clear.renderOrder = 1;
   ground.renderOrder = -2;
   // Fills the depth first, so buildings fading out never show their inside.
   const depth = new THREE.Mesh(solid.geometry, new THREE.MeshBasicMaterial({

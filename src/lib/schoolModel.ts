@@ -2,12 +2,14 @@ import * as THREE from "three";
 
 export interface SchoolModel {
   groups: { name: string; color: string; position: Float32Array }[];
-  trees: [x: number, z: number, radius: number, height: number][];
+  trees: [x: number, z: number, radius: number, height: number, base?: number][];
+  relief: boolean;
 }
 
 interface Header {
   precision: number;
   trees: SchoolModel["trees"];
+  relief?: boolean;
   groups: { name: string; color: string; count: number }[];
 }
 
@@ -26,7 +28,7 @@ export async function loadSchool(id: string, signal: AbortSignal): Promise<Schoo
     offset += count * 2;
     return { name, color, position };
   });
-  return { groups, trees: header.trees };
+  return { groups, trees: header.trees, relief: header.relief ?? false };
 }
 
 export function createRandom(seed: number) {
@@ -49,7 +51,7 @@ export function createFoliage(trees: SchoolModel["trees"]) {
   const away = new THREE.Vector3();
   const u = new THREE.Vector3();
   const v = new THREE.Vector3();
-  for (const [x, z, radius, height] of trees) {
+  for (const [x, z, radius, height, base = 0] of trees) {
     const shrub = height < 3;
     const crown = shrub ? height * 0.5 : height * 0.62;
     const tone = 0.8 + random() * 0.4;
@@ -58,7 +60,7 @@ export function createFoliage(trees: SchoolModel["trees"]) {
       const spread = index === 0 || shrub ? 0 : radius * (0.35 + random() * 0.2);
       return {
         centre: new THREE.Vector3(
-          x + Math.cos(angle) * spread, crown + (random() - 0.35) * height * (shrub ? 0 : 0.3), z + Math.sin(angle) * spread),
+          x + Math.cos(angle) * spread, base + crown + (random() - 0.35) * height * (shrub ? 0 : 0.3), z + Math.sin(angle) * spread),
         size: radius * (index === 0 ? 0.78 : 0.42 + random() * 0.18),
       };
     });
@@ -67,7 +69,7 @@ export function createFoliage(trees: SchoolModel["trees"]) {
       const lobe = lobes[i % lobes.length];
       away.set(random() - 0.5, random() - 0.42, random() - 0.5).normalize();
       point.copy(lobe.centre).addScaledVector(away, lobe.size * (0.62 + random() * 0.44));
-      if (point.y < 0.2) continue;
+      if (point.y < base + 0.2) continue;
       u.set(random() - 0.5, random() - 0.5, random() - 0.5).cross(away).normalize();
       v.crossVectors(away, u).addScaledVector(away, random() - 0.5).normalize();
       const leaf = (shrub ? 0.1 : 0.12) + random() * 0.14;
@@ -75,7 +77,7 @@ export function createFoliage(trees: SchoolModel["trees"]) {
         .addScaledVector(u, a * leaf).addScaledVector(v, b * leaf));
       away.y += 0.25;
       away.normalize();
-      const shade = tone * (0.7 + random() * 0.6) * (0.72 + 0.35 * THREE.MathUtils.clamp((point.y - crown) / radius + 0.5, 0, 1));
+      const shade = tone * (0.7 + random() * 0.6) * (0.72 + 0.35 * THREE.MathUtils.clamp((point.y - base - crown) / radius + 0.5, 0, 1));
       for (const order of [[0, 1, 2], [0, 2, 1]]) {
         for (const corner of order) {
           position.push(...corners[corner].toArray());
@@ -86,9 +88,9 @@ export function createFoliage(trees: SchoolModel["trees"]) {
     }
     if (shrub) continue;
     const thick = 0.12 + radius * 0.035;
-    const branches = [new THREE.Vector3(x, crown, z), ...lobes.slice(1, 5).map((lobe) => lobe.centre)];
+    const branches = [new THREE.Vector3(x, base + crown, z), ...lobes.slice(1, 5).map((lobe) => lobe.centre)];
     branches.forEach((end, index) => {
-      const start = new THREE.Vector3(x, index === 0 ? 0 : crown * 0.5, z);
+      const start = new THREE.Vector3(x, base + (index === 0 ? 0 : crown * 0.5), z);
       const wide = index === 0 ? thick : thick * 0.45;
       for (let side = 0; side < 5; side += 1) {
         const [a, b] = [side, side + 1].map((step) => (step * Math.PI * 2) / 5);
