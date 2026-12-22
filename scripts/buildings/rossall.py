@@ -9,9 +9,9 @@ from kit import Model, Wall, disc, path, rectangle, unit
 
 PALETTE = {
     'brick': '#a0613f', 'dark brick': '#7d4a36', 'stone': '#d2b988', 'grey stone': '#a5a097', 'sandstone': '#ad9672',
-    'slate': '#77736b', 'dark slate': '#4c4b4c', 'lead': '#8c9290', 'copper': '#6d9c8b', 'metal': '#5d6062',
+    'slate': '#77736b', 'dark slate': '#4c4b4c', 'lead': '#8c9290', 'copper': '#67896f', 'metal': '#5d6062',
     'frame': '#e3ddcd', 'blind': '#d9d2c1', 'pot': '#b0674a', 'lawn': '#5f6349', 'lawn light': '#6d7152',
-    'asphalt': '#77736d', 'paving': '#98917f', 'trunk': '#4b4038', 'leaf': '#4f6a35', 'glazing': '#22262b', 'glass': '#22262b', 'door': '#2f3a4c',
+    'asphalt': '#77736d', 'paving': '#98917f', 'trunk': '#4b4038', 'leaf': '#4f6a35', 'glazing': '#22262b', 'glass': '#22262b', 'door': '#2f3a4c', 'cream': '#e4dcc8', 'iron': '#6b4a36', 'post red': '#a32a22',
 }
 GROUND = 5.5
 ORIGIN = (440, 893)
@@ -110,7 +110,8 @@ def volume(model, r, blockers, small=False):
         # Roof plane with thickness and slate courses.
         over = .4
         drop = (r.ridge - r.eave) / r.half * over
-        u0, u1 = -.02, r.length + .02
+        joined = () if small else style.get('joined', ())
+        u0, u1 = -1.6 if -1 in joined else -.02, r.length + (1.6 if 1 in joined else .02)
         eave = lambda u, lift=0: r.at(u, sign * (r.half + over), r.eave - drop + lift)
         model.quad(style['roof'], eave(u0, .2), eave(u1, .2), r.at(u1, 0, r.ridge + .2), r.at(u0, 0, r.ridge + .2))
         model.quad(style['roof'], eave(u0), eave(u1), eave(u1, .2), eave(u0, .2))
@@ -123,8 +124,10 @@ def volume(model, r, blockers, small=False):
                 w = .07
                 model.quad('lead' if k == 5 else style['roof'], r.at(u0, sign * v, y), r.at(u1, sign * v, y),
                            r.at(u1, sign * (v - w), y + .09), r.at(u0, sign * (v - w), y + .09))
-    model.beam('lead' if style['roof'] != 'dark slate' else 'dark slate', r.at(0, 0, r.ridge + .24), r.at(r.length, 0, r.ridge + .24), .28, .2)
+    model.beam('lead' if style['roof'] != 'dark slate' else 'dark slate', r.at(u0, 0, r.ridge + .24), r.at(u1, 0, r.ridge + .24), .28, .2)
     for u, sign in ((0, -1), (r.length, 1)):
+        if not small and sign in style.get('joined', ()):
+            continue
         wall = Wall(model, r.at(u, -r.half, 0)[::2], r.at(u, r.half, 0)[::2], r.along * sign, blockers)
         w = r.half * 2
         outline = [(0, base), (w, base), (w, r.eave), (r.half, r.ridge), (0, r.eave)]
@@ -308,49 +311,134 @@ def chimney(model, east, north, base, top, angle, wide=2.2):
                     [(.17, top), (.14, top + .75), (.19, top + .78), (.1, top + .8)], 7)
 
 
-def turret(model, east, north, apex):
-    x, z = spot(east, north)
-    y = apex - GROUND
-    turn = math.pi / 8
-    model.lathe('stone', x, z, [(1.75, 0), (1.75, .9), (1.5, 1.1)], 8, turn)
-    model.lathe('brick', x, z, [(1.5, 1), (1.5, y - 3.4)], 8, turn)
-    for band in np.arange(2.6, y - 4, 1.9):
-        model.lathe('stone', x, z, [(1.5, band), (1.57, band), (1.57, band + .45), (1.5, band + .45)], 8, turn)
+def panel(wall, material, points, forward):
+    wall.model.fill(material, Polygon(points), lambda t, y: wall.at(t, y, forward))
+
+
+def pointed(t, half, y0, y1, rise):
+    curve = [(half * (1 - k ** 2.2), y1 - rise + rise * k) for k in (0, .35, .6, .8, 1)]
+    return [(t - half, y0), (t + half, y0), *[(t + x, y) for x, y in curve], *[(t - x, y) for x, y in reversed(curve[:-1])]]
+
+
+def turret(model, x, z, angle, trim):
+    """Octagonal gate turret; heights are measured from the front photograph."""
+    r, turn = 1.28, math.pi / 8 + angle
+    ring = lambda material, profile: model.lathe(material, x, z, profile, 8, turn)
+    band = lambda y0, y1, out: ring(trim, [(r, y0), (r + out, y0 + .06), (r + out, y1 - .1), (r, y1)])
+    ring('brick', [(r + .1, 0), (r + .1, .75), (r, .8), (r, 13.4), (r + .08, 13.95), (r + .08, 15.05)])
+    for y0, y1, out in ((.78, 1.05, .12), (2.55, 2.75, .1), (4.85, 5.4, .16), (7.75, 7.95, .1), (8.65, 8.85, .1), (8.95, 9.25, .1), (12.2, 12.42, .1)):
+        band(y0, y1, out)
+    ring(trim, [(r, 13.3), (r + .16, 13.42), (r + .16, 14), (r + .06, 14.1)])
+    ring(trim, [(r + .06, 14.98), (r + .3, 15.12), (r + .3, 15.27), (r + .02, 15.32)])
+    apothem = r * math.cos(math.pi / 8)
+    side = 2 * r * math.sin(math.pi / 8)
     for i in range(8):
         a = turn + (i + .5) * math.pi / 4
-        d = np.array([math.cos(a), math.sin(a)])
-        face = Wall(model, np.array([x, z]) + d * 1.4 + np.array([d[1], -d[0]]) * .3,
-                    np.array([x, z]) + d * 1.4 + np.array([-d[1], d[0]]) * .3, d)
-        for y0 in (5.2, 9, y - 5.6):
-            face.rect('glazing', .06, .54, y0, y0 + 1.5, .03)
-            face.ledge('stone', -.02, .62, y0 - .15, y0, .1)
-    model.lathe('stone', x, z, [(1.5, y - 3.5), (1.85, y - 3.2), (1.85, y - 2.85), (1.55, y - 2.8)], 8, turn)
-    model.lathe('copper', x, z, [(1.62, y - 2.8), (1.68, y - 2.3), (1.5, y - 1.6), (1.05, y - .95), (.45, y - .5), (.16, y - .1), (.12, y + .3), (0, y + 1.3)], 16)
+        out = np.array([math.cos(a), math.sin(a)])
+        along = np.array([-out[1], out[0]])
+        face = Wall(model, np.array([x, z]) + out * apothem - along * side / 2, np.array([x, z]) + out * apothem + along * side / 2, out)
+        m = face.length / 2
+        for y0, y1, rise in ((1.08, 1.95, .2), (5.42, 6.75, .25), (9.27, 11.25, .5)):
+            panel(face, 'dark brick', pointed(m, .32, y0, y1 + .16, rise + .08), .012)
+            panel(face, 'frame', pointed(m, .23, y0, y1, rise), .03)
+            panel(face, 'glazing', pointed(m, .165, y0 + .07, y1 - .09, rise), .045)
+            face.rect('frame', m - .165, m + .165, (y0 + y1) / 2 - .03, (y0 + y1) / 2 + .03, .055)
+        for y, size, heart in ((3.7, .36, 'glazing'), (8.3, .33, 'glazing'), (12.85, .36, 'brick')):
+            diamond = lambda k: [(m, y - k), (m + k, y), (m, y + k), (m - k, y)]
+            panel(face, trim, diamond(size), .04)
+            panel(face, 'brick', diamond(size * .72), .05)
+            panel(face, heart, diamond(size * .45), .06)
+        for k in range(3):
+            t = m + (k - 1) * .3
+            panel(face, 'glazing' if trim == 'cream' else 'dark brick', pointed(t, .09, 13.52, 13.85, .14), .16)
+        for k in range(4):
+            t = .1 + k * (face.length - .2) / 4
+            for left, right, y0, y1 in ((0, .04, 14.45, 14.75), (0, .12, 14.71, 14.75), (.1, .14, 14.45, 14.75), (.1, .22, 14.45, 14.49)):
+                face.rect(trim, t + left, t + right, y0, y1, .1)
+    ring('copper', [(r + .2, 15.3), (r + .1, 15.42), (r + .04, 15.75), (r - .12, 16.1), (r - .42, 16.5), (r - .78, 16.88), (.3, 17.25), (.17, 17.6), (.12, 17.8)])
+    for i in range(8):
+        a = turn + i * math.pi / 4
+        rib = lambda radius, y: (x + math.cos(a) * radius, y, z + math.sin(a) * radius)
+        for (r0, y0), (r1, y1) in zip([(r + .06, 15.75), (r - .1, 16.1), (r - .4, 16.5), (r - .76, 16.88)], [(r - .1, 16.1), (r - .4, 16.5), (r - .76, 16.88), (.32, 17.25)]):
+            model.beam('copper', rib(r0, y0), rib(r1, y1), .06)
+    model.lathe('iron', x, z, [(.13, 17.75), (.17, 17.95), (.07, 18.1), (.05, 18.5), (.13, 18.6), (.05, 18.7), (.03, 19.7)], 6)
+    for y, reach in ((19.1, .34), (18.85, .2)):
+        model.beam('iron', (x, y, z - reach), (x, y, z + reach), .06)
+        model.beam('iron', (x - reach, y, z), (x + reach, y, z), .06)
+
+
+def gate_oriel(model, at, sign, trim):
+    """Two-storey canted oriel over the arch."""
+    foot = [at(sign * 6.2, -1.75), at(sign * 7.1, -1), at(sign * 7.1, 1), at(sign * 6.2, 1.75)]
+    middle = at(sign * 6.2, 0)
+    for index, (a, b) in enumerate(zip(foot, foot[1:])):
+        wall = Wall(model, a, b, (a + b) / 2 - middle)
+        w = wall.length
+        centres = (w / 2 - .46, w / 2 + .46) if index == 1 else (w / 2,)
+        half = .36 if index == 1 else .34
+        wall.build(trim, [(0, 5.2), (w, 5.2), (w, 11.6), (0, 11.6)], [
+            {'box': (t - half, t + half, y0, y1), 'arch': .42, 'frame': 'frame', 'width': .06, 'depth': .16, 'mullions': (.5,), 'transoms': (.42, .74), 'reveal': trim}
+            for t in centres for y0, y1 in ((5.65, 7.65), (9.15, 11.2))])
+        for y0, y1, out in ((5.2, 5.5, .12), (7.85, 8, .1), (8.72, 9, .12), (11.4, 11.62, .14)):
+            wall.ledge(trim, 0, w, y0, y1, out)
+        count = 3 if index == 1 else 1
+        for k in range(count):
+            t, y = w * (k + .5) / count, 8.36
+            for dt, dy in ((-.11, 0), (.11, 0), (0, .11), (0, -.11)):
+                panel(wall, 'glazing' if trim == 'cream' else 'sandstone', list(Point(t + dt, y + dy).buffer(.1, 2).exterior.coords)[:-1], .02 + abs(dy) * .05)
+    ring = [middle + (p - middle) * 1.06 for p in foot]
+    crown = [middle + (p - middle) * np.array([.35, .35]) for p in foot]
+    for a, b, c, d in zip(ring, ring[1:], crown[1:], crown):
+        model.quad(trim, (a[0], 11.62, a[1]), (b[0], 11.62, b[1]), (c[0], 12.1, c[1]), (d[0], 12.1, d[1]))
+    model.flat(trim, Polygon(crown), 12.1)
 
 
 def gatehouse(model):
-    e, n = 493.4, 918.5
-    angle = math.radians(5)
-    x, z = spot(e, n)
+    angle = math.radians(5.3)
+    x, z = spot(493, 919)
     c, s = math.cos(angle), math.sin(angle)
     at = lambda u, v: np.array([x + u * c - v * s, z + u * s + v * c])
-    top = 14.6
-    for sign in (1, -1):
+    point = lambda u, v, y: (float(at(u, v)[0]), y, float(at(u, v)[1]))
+    top = 12.7
+    for sign, trim in ((1, 'cream'), (-1, 'stone')):
         wall = Wall(model, at(sign * 6.2, -2.9), at(sign * 6.2, 2.9), at(sign, 0) - at(0, 0))
-        built = wall.build('stone', [(0, 0), (5.8, 0), (5.8, top), (0, top)], [
-            {'box': (1.1, 4.7, .06, 5), 'arch': 2, 'depth': 3, 'reveal': 'grey stone', 'fill': 'glazing'},
-            {'box': (1.2, 4.6, 6.4, 12), 'frame': 'frame', 'width': .16, 'mullions': (.25, .5, .75), 'transoms': (.3, .62), 'reveal': 'stone'}])
-        dress(wall, built[1:], 'stone')
-        for y in (5.5, 12.6, top - .3):
-            wall.ledge('grey stone', 0, 5.8, y, y + .25, .2)
-        for i in range(6):
-            wall.ledge('stone', .1 + i, .65 + i, top, top + .7, .1, -.35)
+        m = 2.9
+        arch = {'box': (m - 1.9, m + 1.9, .06, 3.75), 'arch': 1.25, 'depth': 6.2, 'reveal': 'sandstone', 'open': True, 'round': True}
+        wall.build(trim, [(0, 0), (5.8, 0), (5.8, 5.2), (0, 5.2)], [arch])
+        wall.build('brick', [(0, 5.2), (5.8, 5.2), (5.8, top), (0, top)])
+        # Moulded arch rings, frieze and cornice.
+        curve = lambda grow: [(m + (1.9 + grow) * math.cos(k * math.pi / 10), 2.5 + (1.25 + grow) * math.sin(k * math.pi / 10)) for k in range(11)]
+        for grow, out in ((.04, .2), (.3, .1)):
+            line = [(m + 1.9 + grow, .06), *curve(grow), (m - 1.9 - grow, .06)]
+            for (t0, y0), (t1, y1) in zip(line, line[1:]):
+                model.beam(trim, wall.at(t0, y0, out), wall.at(t1, y1, out), .16)
+        for t in (m - 1.95, m + 1.95):
+            panel(wall, 'glazing' if trim == 'cream' else 'sandstone', [(t - .16, 3.75), (t + .16, 3.95), (t - .16, 4.05)] if t < m else [(t + .16, 3.75), (t - .16, 3.95), (t + .16, 4.05)], .03)
+        wall.ledge(trim, 0, 5.8, 4.2, 4.36, .22)
+        wall.ledge(trim, 0, 5.8, 4.98, 5.24, .34)
+        for i in range(10):
+            t = .75 + i * .48
+            model.beam(trim, wall.at(t - .2, 4.5, .06), wall.at(t + .2, 4.84, .06), .09)
+        gate_oriel(model, at, sign, trim)
+        wall.ledge(trim, 0, 5.8, 12.12, 12.24, .16)
+        for i in range(12):
+            wall.ledge(trim, .65 + i * .39, .83 + i * .39, 12.24, 12.44, .13)
+        wall.ledge(trim, 0, 5.8, 12.44, 12.6, .2)
+        for i in range(8):
+            wall.ledge('brick', .7 + i * .58, 1.04 + i * .58, top, top + .42, .06, -.3)
+            wall.ledge('grey stone', .67 + i * .58, 1.07 + i * .58, top + .42, top + .52, .1, -.34)
+        wall.ledge('grey stone', 0, 5.8, top - .02, top + .06, .08, -.32)
+        for v in (-3.45, 3.45):
+            turret(model, *map(float, at(sign * 6.6, v)), angle, trim)
     for sign in (1, -1):
         wall = Wall(model, at(-6.2, sign * 2.9), at(6.2, sign * 2.9), at(0, sign) - at(0, 0))
-        wall.build('brick', [(0, 0), (12.4, 0), (12.4, top + .5), (0, top + .5)])
-    model.flat('lead', Polygon([at(-6.2, -2.9), at(6.2, -2.9), at(6.2, 2.9), at(-6.2, 2.9)]), top)
-    for east, north, apex in [(486.5, 915.2, 22.4), (487.4, 922.2, 22.4), (499.6, 914.6, 22.4), (500.4, 921.8, 22.4)]:
-        turret(model, east, north, apex)
+        wall.build('brick', [(0, 0), (12.4, 0), (12.4, 11.8), (0, 11.8)])
+        model.quad('slate', point(-5.9, sign * 3.1, 11.75), point(5.9, sign * 3.1, 11.75), point(5.9, 0, 13.4), point(-5.9, 0, 13.4))
+    model.beam('lead', point(-5.9, 0, 13.45), point(5.9, 0, 13.45), .24, .16)
+    # The red post box beside the outer arch.
+    box = rectangle(tuple(at(6.9, 5.1)), angle, .55, .75)
+    model.prism('post red', box, 0, 1.55)
+    model.prism('post red', rectangle(tuple(at(6.9, 5.1)), angle, .65, .85), 1.55, 1.65)
 
 
 def tower(model, east, north, size, top, wall, trim, angle=math.radians(5), clock=False):
@@ -400,7 +488,7 @@ def build():
     school = Range((346.5, 870), (396, 865.8), 13, 17.4, 23.2, **big)
     north = [Range((380, 947.6), (409, 946), 12, 14.8, 19.3), Range((409, 946), (447, 944), 12, 13.6, 19.6, **big),
              Range((446, 943.8), (475, 941.8), 10.5, 14.3, 18.6), Range((473, 939), (499, 937.6), 9.5, 14.2, 18.1)]
-    east = [Range((495.6, 943), (492.5, 920), 11, 14.5, 18.5), Range((492.8, 917), (481.6, 835), 11.5, 14.5, 18.5)]
+    east = [Range((495.6, 943), (492.76, 921.9), 11, 14.5, 18.5, joined=(1,)), Range((492.68, 916.1), (481.6, 835), 11.5, 14.5, 18.5, joined=(-1,))]
     memorial = Range((465, 866), (461, 821), 13.5, 12.6, 18, wall='grey stone', trim='grey stone', roof='lead', chapel=True, buttress=5, pitch=4.6)
     chapel = Range((431.8, 899.6), (455.6, 897.8), 8.2, 10.2, 16, wall='sandstone', trim='stone', roof='dark slate', chapel=True, buttress=3.4, pitch=3.4)
     ranges = [
@@ -436,7 +524,7 @@ def build():
             dormers(model, r, sign, pitch, blocked)
     lean = math.radians(5)
     for e, n, base, top in [(385.4, 944.4, 14, 21.8), (380.7, 908.6, 17, 23.2), (381.4, 899.1, 14, 22.4), (382.9, 919.4, 14, 22.4), (374.4, 902, 15, 20.8), (402, 946.4, 18, 22.6),
-                            (460, 942.9, 17, 22), (487, 938.2, 16.5, 21.6), (494.4, 931, 17, 22.4), (491.2, 907, 17, 22.6), (488.8, 890.5, 17, 22),
+                            (460, 942.9, 17, 22), (487, 938.2, 16.5, 21.6), (494.4, 931, 17, 22.4), (492.6, 915.8, 14, 21.6), (493, 922.4, 14, 20.6), (491.2, 907, 17, 22.6), (488.8, 890.5, 17, 22),
                             (486, 872, 17, 22), (484, 853, 17, 22), (497, 838.3, 17, 21.8), (511.2, 850, 16.6, 21.4), (518.6, 892, 12, 16.4), (398.9, 862, 17, 21.6)]:
         chimney(model, e, n, base, top, lean)
     for e, n, base, top in [(483.4, 889, 13, 21.5), (481.9, 871, 13, 21.5)]:

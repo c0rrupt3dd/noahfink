@@ -38,6 +38,7 @@ Address: Broadway, Fleetwood, Lancashire FY7 8JW. [Official location page](https
 - Entrance turret coordinates and peaks are matched to local LiDAR maxima. Turret profiles, cross gables, dormers, chimneys, flat annexes, windows, lawns and trees are approximate and interpreted from the aerial photograph.
 - [Official aerial photograph](https://images.squarespace-cdn.com/content/v1/674e026f2e3d592ae64503b6/1736167252360-0AUW7MIEZ69HLOAL17QO/Copy-of-Rossall-Drone-Still-G2-1-1024x576.jpg).
 - Court side of the west range: central gable, two canted bays, chimneys and dormers are placed from 1 m LiDAR rows and the [high-resolution aerial](https://www.rossall.org.uk/hubfs/website/images/Rossall-campus.webp); sizes of windows and mouldings are estimates. The bay detail follows [this photograph](https://www.rossall.org.uk/hubfs/website/images/Rossall_se_boarding.webp).
+- Gatehouse: proportions and ornament of the turrets, oriel and arch are measured by eye from the [front photograph](https://www.rossall.org.uk/hubfs/Campus%20Imagery/Rossall%20Archway%20-%20Drone.jpg), positions and heights from the LiDAR.
 - [Official campus map](https://www.rossall.org.uk/s/Rossall-Map.pdf).
 - [Historic England north range description](https://historicengland.org.uk/listing/the-list/list-entry/1072423), [west range](https://historicengland.org.uk/listing/the-list/list-entry/1072425), [chapel](https://historicengland.org.uk/listing/the-list/list-entry/1362162).
 

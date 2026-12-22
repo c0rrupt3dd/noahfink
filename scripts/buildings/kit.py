@@ -138,8 +138,9 @@ class Wall:
             if o.get('arch'):
                 middle, spring = (t0 + t1) / 2, y1 - o['arch']
                 steps = [i / 5 for i in range(6)]
-                shape += [(t1 - (t1 - middle) * s ** 1.8, spring + o['arch'] * s) for s in steps]
-                shape += [(t0 + (middle - t0) * s ** 1.8, spring + o['arch'] * s) for s in reversed(steps[:-1])]
+                bend = [(1 - math.cos(s * math.pi / 2), math.sin(s * math.pi / 2)) if o.get('round') else (s ** 1.8, s) for s in steps]
+                shape += [(t1 - (t1 - middle) * k, spring + o['arch'] * s) for k, s in bend]
+                shape += [(t0 + (middle - t0) * k, spring + o['arch'] * s) for k, s in reversed(bend[:-1])]
             else:
                 shape += [(t1, y1), (t0, y1)]
             hole = Polygon(shape)
@@ -149,7 +150,9 @@ class Wall:
             d = o.get('depth', depth)
             for p, q in zip(shape, shape[1:] + shape[:1]):
                 self.model.quad(o.get('reveal', m), self.at(*p), self.at(*q), self.at(*q, -d), self.at(*p, -d))
-            if o.get('arch') or o.get('fill'):
+            if o.get('open'):
+                pass
+            elif o.get('arch') or o.get('fill'):
                 self.model.fill(o.get('fill', 'glazing'), hole, lambda t, y: self.at(t, y, -d))
             else:
                 self.rect('glass', t0, t1, y0, y1, -d)
