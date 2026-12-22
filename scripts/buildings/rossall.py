@@ -8,10 +8,10 @@ from shapely.ops import unary_union
 from kit import Model, Wall, disc, path, rectangle, unit
 
 PALETTE = {
-    'brick': '#94604e', 'dark brick': '#7d5042', 'stone': '#cdb994', 'grey stone': '#a5a097', 'sandstone': '#ad9672',
+    'brick': '#a0613f', 'dark brick': '#7d4a36', 'stone': '#d2b988', 'grey stone': '#a5a097', 'sandstone': '#ad9672',
     'slate': '#77736b', 'dark slate': '#4c4b4c', 'lead': '#8c9290', 'copper': '#6d9c8b', 'metal': '#5d6062',
     'frame': '#e3ddcd', 'blind': '#d9d2c1', 'pot': '#b0674a', 'lawn': '#5f6349', 'lawn light': '#6d7152',
-    'asphalt': '#77736d', 'paving': '#98917f', 'trunk': '#4b4038', 'leaf': '#4f6a35', 'glazing': '#22262b', 'glass': '#22262b',
+    'asphalt': '#77736d', 'paving': '#98917f', 'trunk': '#4b4038', 'leaf': '#4f6a35', 'glazing': '#22262b', 'glass': '#22262b', 'door': '#2f3a4c',
 }
 GROUND = 5.5
 ORIGIN = (440, 893)
@@ -82,7 +82,7 @@ def volume(model, r, blockers, small=False):
     style = {'wall': 'brick', 'trim': 'stone', 'roof': 'slate', **r.style}
     base = style['sill'] - .3 if small else 0
     grid = chapel_windows if style.get('chapel') else lancets
-    for sign in (1, -1):
+    for sign in style.get('sides', (1, -1)):
         wall = Wall(model, r.at(0, sign * r.half, 0)[::2], r.at(r.length, sign * r.half, 0)[::2], r.side * sign, blockers)
         built = [] if small else list(grid(model, r.length, r.eave, style))
         built = wall.build(style['wall'], [(0, base), (r.length, base), (r.length, r.eave), (0, r.eave)], built)
@@ -136,10 +136,14 @@ def volume(model, r, blockers, small=False):
             openings = [{'box': (r.half - min(.75, w * .28), r.half + min(.75, w * .28), style['sill'], style['sill'] + 1.5),
                          'frame': 'frame', 'mullions': (.5,), 'transoms': (.6,), 'depth': .15, 'reveal': style['trim']}]
         else:
-            openings = list(grid(model, w, r.eave, style))
-            openings.append({'box': (r.half - .8, r.half + .8, r.eave + .5, r.eave + min(2.4, (r.ridge - r.eave) * .55)),
-                             'frame': 'frame', 'mullions': (.5,), 'transoms': (.6,), 'reveal': style['trim']})
+            openings = list(style['front'](model) if 'front' in style else grid(model, w, r.eave, style))
+            if 'front' not in style:
+                openings.append({'box': (r.half - .8, r.half + .8, r.eave + .5, r.eave + min(2.4, (r.ridge - r.eave) * .55)),
+                                 'frame': 'frame', 'mullions': (.5,), 'transoms': (.6,), 'reveal': style['trim']})
         dress(wall, wall.build(style['wall'], outline, openings), style['trim'])
+        if 'front' in style and u:
+            for y in STRINGS:
+                wall.ledge('dark brick', 0, w, y, y + .2, .1)
         # Stone coping and finial.
         for v in (-r.half - .25, r.half + .25):
             model.beam(style['trim'], r.at(u, v, r.slope(v) + .32), r.at(u, 0, r.ridge + .42), .4 if not small else .22, .3 if not small else .18)
@@ -166,26 +170,130 @@ def dormers(model, r, sign, pitch, blockers, width=2):
         volume(model, d, (), small=True)
 
 
-def bay(model, r, sign, u, storeys=3, wide=1.9, front=1.2, reach=1.1):
-    """A canted stone bay window up to the eaves. Returns its footprint."""
-    foot = [np.array(r.at(u + o, sign * (r.half + v), 0)[::2]) for o, v in ((-wide, 0), (-front, reach), (front, reach), (wide, 0))]
-    centre = np.array(r.at(u, sign * r.half, 0)[::2])
-    storey, top = r.eave / storeys, r.eave - .15
-    for a, b in zip(foot, foot[1:]):
-        wall = Wall(model, a, b, (a + b) / 2 - centre)
+def lights(model, wall, t, y0, y1, count, wide=.62):
+    """A stone window of upright lights with stone mullions and white sashes."""
+    pitch = wide + .18
+    left = t - pitch * count / 2 + .09
+    return [{'box': (left + pitch * i, left + pitch * i + wide, y0, y1), 'frame': 'frame', 'width': .07, 'depth': .22,
+             'transoms': (.64,), 'reveal': 'stone', 'blind': model.random.choice([0, 0, 0, 0, 0, .35])} for i in range(count)]
+
+
+def surround(wall, boxes):
+    t0, t1, y0, y1 = boxes[0]['box'][0], boxes[-1]['box'][1], *boxes[0]['box'][2:]
+    wall.ledge('stone', t0 - .24, t1 + .24, y0 - .2, y0, .12)
+    wall.ledge('stone', t0 - .24, t1 + .24, y1, y1 + .26, .07)
+    for left, right in [(t0 - .22, t0), *[(a['box'][1], b['box'][0]) for a, b in zip(boxes, boxes[1:])], (t1, t1 + .22)]:
+        wall.rect('stone', left, right, y0, y1, .05)
+    for y in np.arange(y0 + .2, y1 - .2, .75):
+        for left, right in ((t0 - .36, t0 - .2), (t1 + .2, t1 + .36)):
+            wall.rect('stone', left, right, y, y + .32, .04)
+
+
+FLOORS = ((1.15, 3.35), (4.75, 7.05))
+STRINGS = (3.85, 7.6)
+
+
+def canted_bay(model, r, sign, u, wide=1.85, front=1.05, reach=1.2):
+    """Two-storey brick bay with stone window walls and a stepped stone cap."""
+    corner = lambda o, v: np.array(r.at(u + o, sign * (r.half + v), 0)[::2])
+    foot = [corner(-wide, 0), corner(-front, reach), corner(front, reach), corner(wide, 0)]
+    middle = corner(0, 0)
+    for index, (a, b) in enumerate(zip(foot, foot[1:])):
+        wall = Wall(model, a, b, (a + b) / 2 - middle)
         w = wall.length
-        lights = (1 / 3, 2 / 3) if w > 2 else (.5,)
-        built = wall.build('stone', [(0, 0), (w, 0), (w, top), (0, top)], [
-            {'box': (.2, w - .2, storey * i + .95, storey * i + 2.75), 'frame': 'frame', 'width': .08, 'depth': .16,
-             'mullions': lights, 'transoms': (.66,), 'reveal': 'stone'} for i in range(storeys)])
-        for o in built:
-            wall.ledge('stone', 0, w, o['box'][2] - .16, o['box'][2], .1)
-            wall.ledge('stone', 0, w, o['box'][3] + .06, o['box'][3] + .24, .08)
-        wall.ledge('stone', 0, w, .55, .72, .1)
-        wall.ledge('stone', 0, w, top - .22, top, .16)
-    shape = Polygon(foot)
-    model.flat('lead', shape.buffer(.16, join_style='mitre'), top + .01)
-    return shape
+        for low, high, (y0, y1) in ((0, 3.6, FLOORS[0]), (3.6, 7.45, FLOORS[1])):
+            wall.rect('brick', 0, w, low, y0 - .2)
+            openings = lights(model, wall, w / 2, y0, y1, 2 if index == 1 else 1, .68)
+            wall.build('stone', [(0, y0 - .2), (w, y0 - .2), (w, high), (0, high)], openings)
+            wall.ledge('stone', 0, w, y0 - .2, y0 - .02, .1)
+            wall.ledge('stone', 0, w, high - .14, high + .06, .12)
+    for i in range(5):
+        k = 1.08 - i * .2
+        step = Polygon([middle + (p - middle) * k for p in foot])
+        model.prism('stone', step, 7.45 + i * .15, 7.6 + i * .15)
+
+
+def quad_front(model, r, sign, blockers):
+    """The court side of the west range, laid out from the aerial photograph and the LiDAR rows."""
+    at = lambda north: (958.06 - north) / .997
+    wall = Wall(model, r.at(0, sign * r.half, 0)[::2], r.at(r.length, sign * r.half, 0)[::2], r.side * sign, blockers)
+    bays, narrow, plain = (901.7, 916.7), (895.2, 897.7, 904.2, 914.1, 920.7, 923.2), (882, 886.7, 891.5, 926.4, 931.4, 936.2, 940.8)
+    doors = (897.7, 920.7)
+    dormer = {**{n: (1.12, 2) for n in (875.2, *plain, 896.4, 922)}, **{n: (1.5, 3) for n in bays}}
+    low, peak = 10.45, 12.4
+
+    windows = []
+    for n in (*plain, 878.5):
+        windows += [lights(model, wall, at(n), *floor, 2) for floor in FLOORS]
+    for n in narrow:
+        windows += [lights(model, wall, at(n), *floor, 1) for floor in FLOORS if not (n in doors and floor == FLOORS[0])]
+    windows.append(lights(model, wall, at(875.2), *FLOORS[1], 3))
+    for n, (half, count) in dormer.items():
+        windows.append(lights(model, wall, at(n), 8.15, 10.15, count))
+    openings = [box for group in windows for box in group]
+    for n in doors:
+        openings.append({'box': (at(n) - .55, at(n) + .55, .1, 2.35), 'arch': .4, 'fill': 'door', 'depth': .3, 'reveal': 'stone'})
+        openings.append({'box': (at(n) - .5, at(n) + .5, 2.7, 3.35), 'frame': 'frame', 'mullions': (.5,), 'depth': .2, 'reveal': 'stone'})
+    for o in (-.95, .95):
+        openings.append({'box': (at(875.2) + o - .8, at(875.2) + o + .8, .06, 3.3), 'arch': 1.1, 'fill': 'glazing', 'depth': 1.6, 'reveal': 'stone'})
+    shape = unary_union([Polygon([(0, 0), (r.length, 0), (r.length, r.eave), (0, r.eave)])] + [
+        Polygon([(at(n) - h, r.eave - 1), (at(n) + h, r.eave - 1), (at(n) + h, low), (at(n), peak), (at(n) - h, low)]) for n, (h, _) in dormer.items()])
+    built = wall.build('brick', list(shape.exterior.coords), openings)
+    for group in windows:
+        if all(box in built for box in group):
+            surround(wall, group)
+    for n in doors:
+        t = at(n)
+        for left, right in ((t - .85, t - .55), (t + .55, t + .85)):
+            wall.rect('stone', left, right, 0, 3.4, .05)
+        wall.rect('stone', t - .55, t + .55, 2.38, 2.68, .05)
+        wall.ledge('stone', t - .9, t + .9, 3.4, 3.65, .12)
+
+    # Runs of wall between the bays, the central gable and the dormers.
+    solid = [(at(n) - 1.85, at(n) + 1.85) for n in bays] + [(at(912.9), at(904.9))]
+    cuts = sorted((at(n) - h, at(n) + h) for n, (h, _) in dormer.items())
+    def runs(gaps):
+        t = 0
+        for start, end in [*sorted(gaps), (r.length, r.length)]:
+            if start > t:
+                yield t, start
+            t = max(t, end)
+    for y in STRINGS:
+        for start, end in runs(solid):
+            steps = max(1, int(end - start))
+            for i in range(steps):
+                t0, t1 = start + (end - start) * i / steps, start + (end - start) * (i + 1) / steps
+                if wall.free(t0, t1, y + 1):
+                    wall.ledge('dark brick', t0, t1, y, y + .2, .1)
+    for start, end in runs(solid + [(at(n) - .9, at(n) + .9) for n in (*doors, 874.3, 876.1)]):
+        wall.ledge('dark brick', start, end, .5, .66, .08)
+    for n in (880.3, 884.4, 889.1, 893.8, 899.4, 919, 924.6, 928.9, 933.8, 938.5):
+        model.beam('dark brick', wall.at(at(n), .1, .12), wall.at(at(n), r.eave - .1, .12), .13)
+
+    over = .35
+    fall = (r.ridge - r.eave) / r.half
+    line = lambda t, v, y: r.at(t, sign * v, y)
+    inside = lambda t: any(a <= t <= b for a, b in cuts)
+    edges = sorted({-.02, r.length + .02, *[t for cut in cuts for t in cut]})
+    for t0, t1 in zip(edges, edges[1:]):
+        edge = r.half - .02 if inside((t0 + t1) / 2) else r.half + over
+        y = r.ridge - fall * edge
+        model.quad('slate', line(t0, edge, y + .2), line(t1, edge, y + .2), line(t1, 0, r.ridge + .2), line(t0, 0, r.ridge + .2))
+        if edge > r.half:
+            model.quad('slate', line(t0, edge, y), line(t1, edge, y), line(t1, edge, y + .2), line(t0, edge, y + .2))
+            model.quad('slate', line(t0, edge, y), line(t1, edge, y), line(t1, r.half, r.eave), line(t0, r.half, r.eave))
+            model.beam('lead', line(t0, edge, y + .08), line(t1, edge, y + .08), .16)
+    for n, (h, _) in dormer.items():
+        t = at(n)
+        meet = lambda y: max(0, (r.ridge + .2 - y) / fall)
+        rise = (peak - low) / h
+        for side in (-1, 1):
+            foot, base = t + side * (h + .18), low - rise * .18
+            model.quad('slate', line(foot, r.half + .16, base + .14), line(t, r.half + .16, peak + .14), line(t, meet(peak + .14), peak + .14), line(foot, meet(base + .14), base + .14))
+            model.quad('brick', line(t + side * h, r.half, r.eave - .3), line(t + side * h, r.half, low), line(t + side * h, meet(low), low), line(t + side * h, meet(r.eave - .1), r.eave - .3))
+            model.beam('stone', line(foot, r.half + .14, base + .1), line(t, r.half + .14, peak + .16), .24, .2)
+    for n in bays:
+        canted_bay(model, r, sign, at(n))
 
 
 def chimney(model, east, north, base, top, angle, wide=2.2):
@@ -288,7 +396,7 @@ def flat_block(model, east, north, width, depth, height, blockers, wall='brick',
 def build():
     model = Model('rossall', PALETTE)
     big = {'roof': 'dark slate', 'pitch': 3.6, 'buttress': 7}
-    west = Range((382, 958.5), (375, 868), 11.5, 16, 20.8)
+    west = Range((382, 958.5), (375, 868), 11.5, 15.2, 20.8, sides=(1,))
     school = Range((346.5, 870), (396, 865.8), 13, 17.4, 23.2, **big)
     north = [Range((380, 947.6), (409, 946), 12, 14.8, 19.3), Range((409, 946), (447, 944), 12, 13.6, 19.6, **big),
              Range((446, 943.8), (475, 941.8), 10.5, 14.3, 18.6), Range((473, 939), (499, 937.6), 9.5, 14.2, 18.1)]
@@ -307,28 +415,31 @@ def build():
     gables = [
         Range(*g) for g in [
             ((408.7, 953), (407.8, 938.8), 6, 14.8, 20), ((446.8, 951.6), (445.9, 936.3), 6, 14.8, 20), ((474.5, 946.2), (473.6, 933.6), 7, 14.4, 19.2),
-            ((394.6, 947), (394, 940.2), 6, 14.8, 18.8), ((378.5, 913), (385.6, 912.4), 7, 16, 20.2), ((377, 889), (383.8, 888.4), 7, 16, 20.2),
-            ((378.5, 913), (369.5, 913.6), 6, 16, 19.6), ((378, 904.5), (369, 905.1), 6, 16, 19.6), ((376, 880.5), (367.5, 881.1), 6, 16, 19.8),
+            ((394.6, 947), (394, 940.2), 6, 14.8, 18.8), ((378.5, 913), (369.5, 913.6), 6, 15.2, 19.6), ((378, 904.5), (369, 905.1), 6, 15.2, 19.6), ((376, 880.5), (367.5, 881.1), 6, 15.2, 19.8),
             ((363.8, 868), (363.2, 860.6), 7, 17.4, 22.6), ((490, 903), (497.6, 902.4), 7, 14.4, 18.4), ((485.6, 867), (492.4, 866.4), 7, 14.4, 18.4),
             ((489.4, 899), (482.4, 899.6), 6, 14.4, 18.4), ((487, 880), (480.2, 880.6), 6, 14.4, 18.4), ((495, 940.5), (502.4, 940), 7, 14.4, 18.4)]
     ]
+    centre = Range((378.2, 909.1), (385.1, 908.6), 8, 16.3, 20.9, front=lambda m: [
+        *[box for t in (2.1, 5.9) for y0, y1 in (*FLOORS, (8.35, 10.4)) for box in lights(m, None, t, y0, y1, 3, .56)],
+        {'box': (3.8, 4.2, 12.3, 13.4), 'arch': .3, 'reveal': 'stone'}])
+    gables.append(centre)
     everything = [*ranges, *gables]
     footprint = [(r.shape, r.eave) for r in everything]
     gate = (rectangle(spot(493.4, 918.5), math.radians(5), 16, 9), 14)
-    projection = (bay(model, west, -1, 56), west.eave)
     for index, r in enumerate(everything):
-        volume(model, r, [f for i, f in enumerate(footprint) if i != index] + [gate, projection])
-    for r, signs, pitch in [(west, (1, -1), 5), (north[0], (1, -1), 4.6), (north[2], (1, -1), 4.6), (north[3], (1, -1), 5), (east[0], (1, -1), 6), (east[1], (1, -1), 5.4),
+        volume(model, r, [f for i, f in enumerate(footprint) if i != index] + [gate])
+    quad_front(model, west, -1, [f for f in footprint if f[0] is not west.shape and f[0] is not centre.shape])
+    for r, signs, pitch in [(west, (1,), 5), (north[0], (1, -1), 4.6), (north[2], (1, -1), 4.6), (north[3], (1, -1), 5), (east[0], (1, -1), 6), (east[1], (1, -1), 5.4),
                             (ranges[11], (1, -1), 5), (ranges[12], (1, -1), 6)]:
         blocked = [f for f in footprint if f[0] is not r.shape] + [gate]
         for sign in signs:
             dormers(model, r, sign, pitch, blocked)
     lean = math.radians(5)
-    for e, n, base, top in [(381.2, 941, 19, 24), (379.6, 921, 19, 24.4), (377.6, 897, 19, 24.4), (376, 879.5, 19, 24.2), (402, 946.4, 18, 22.6),
+    for e, n, base, top in [(385.4, 944.4, 14, 21.8), (380.7, 908.6, 17, 23.2), (381.4, 899.1, 14, 22.4), (382.9, 919.4, 14, 22.4), (374.4, 902, 15, 20.8), (402, 946.4, 18, 22.6),
                             (460, 942.9, 17, 22), (487, 938.2, 16.5, 21.6), (494.4, 931, 17, 22.4), (491.2, 907, 17, 22.6), (488.8, 890.5, 17, 22),
                             (486, 872, 17, 22), (484, 853, 17, 22), (497, 838.3, 17, 21.8), (511.2, 850, 16.6, 21.4), (518.6, 892, 12, 16.4), (398.9, 862, 17, 21.6)]:
         chimney(model, e, n, base, top, lean)
-    for e, n, base, top in [(385.6, 931, 14, 23), (381.4, 905.6, 14, 23), (483.4, 889, 13, 21.5), (481.9, 871, 13, 21.5)]:
+    for e, n, base, top in [(483.4, 889, 13, 21.5), (481.9, 871, 13, 21.5)]:
         chimney(model, e, n, base, top, lean + math.pi / 2, 1.7)
     gatehouse(model)
     tower(model, 474.6, 862, 4.6, 26, 'grey stone', 'stone')
@@ -355,7 +466,7 @@ def build():
         x0, y0, x1, y1 = lawn.bounds
         stripes += [lawn.intersection(rectangle((x0 + i * 3, (y0 + y1) / 2), lean, 1.5, 90)) for i in range(int((x1 - x0) / 3) + 2)]
     lawn = unary_union(lawns)
-    walks = unary_union([path([p(424, 896), p(411, 897)], 2), path([p(386, 908), p(400, 907)], 2.4)]).intersection(lawn)
+    walks = unary_union([path([p(424, 896), p(411, 897)], 2), path([p(383, 920.8), p(402, 919.3)], 1.7), path([p(381, 897.8), p(400, 896.3)], 1.7)]).intersection(lawn)
     court = Polygon([p(340, 962), p(548, 948), p(560, 826), p(503, 826), p(452, 815), p(404, 818), p(402, 856), p(340, 858)])
     model.flat('asphalt', court.difference(lawn), .02)
     model.flat('paving', walks, .05)
@@ -374,7 +485,7 @@ def build():
     for e, n, r in [(523, 927, 5), (519, 911, 4.4), (526, 905, 4), (533, 912, 3.6), (520, 845, 5.4), (527, 853, 4.6), (518, 836, 4.4), (536, 860, 4), (541, 924, 4.2), (548, 905, 4.6)]:
         x, z = spot(e, n)
         model.tree(x, z, r)
-    for i in range(9):
+    for i in (0, 1, 2, 3, 4, 5, 7, 8):
         x, z = spot(386.5 - i * .5 + model.random.uniform(-.4, .4), 936 - i * 6.2)
         model.tree(x, z, model.random.uniform(.7, 1.2), 1.4)
     model.save('Gabled volumes read from Environment Agency 1m LiDAR (NERC EIDC) and OpenStreetMap footprints; details from the official aerial photograph')
