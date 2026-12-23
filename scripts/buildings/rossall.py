@@ -7,13 +7,14 @@ from shapely.ops import unary_union
 
 from kit import Model, Wall, disc, path, rectangle, unit
 from rossall_chapel import PALETTE as CHAPEL_PALETTE, Chapel
+from rossall_hall import PALETTE as HALL_PALETTE, Hall
 
 PALETTE = {
     'brick': '#a0613f', 'dark brick': '#7d4a36', 'stone': '#d2b988', 'grey stone': '#a5a097', 'sandstone': '#ad9672',
     'slate': '#77736b', 'dark slate': '#4c4b4c', 'lead': '#8c9290', 'copper': '#67896f', 'metal': '#5d6062',
     'frame': '#e3ddcd', 'blind': '#d9d2c1', 'pot': '#b0674a', 'lawn': '#5f6349', 'lawn light': '#6d7152',
     'asphalt': '#77736d', 'paving': '#98917f', 'trunk': '#4b4038', 'leaf': '#4f6a35', 'glazing': '#22262b', 'glass': '#22262b', 'door': '#2f3a4c', 'cream': '#e4dcc8', 'iron': '#6b4a36', 'post red': '#a32a22',
-    **CHAPEL_PALETTE,
+    **CHAPEL_PALETTE, **HALL_PALETTE,
 }
 GROUND = 5.5
 ORIGIN = (440, 864)
@@ -491,10 +492,9 @@ def build():
     north = [Range((380, 947.6), (409, 946), 12, 14.8, 19.3), Range((409, 946), (447, 944), 12, 13.6, 19.6, **big),
              Range((446, 943.8), (475, 941.8), 10.5, 14.3, 18.6), Range((473, 939), (499, 937.6), 9.5, 14.2, 18.1)]
     east = [Range((495.6, 943), (492.76, 921.9), 11, 14.5, 18.5, joined=(1,)), Range((492.68, 916.1), (481.6, 835), 11.5, 14.5, 18.5, joined=(-1,))]
-    memorial = Range((465, 866), (461, 821), 13.5, 12.6, 18, wall='grey stone', trim='grey stone', roof='lead', chapel=True, buttress=5, pitch=4.6)
     chapel = Range((431.8, 899.6), (455.6, 897.8), 8.2, 10.2, 16, wall='sandstone', trim='stone', roof='dark slate', chapel=True, buttress=3.4, pitch=3.4)
     ranges = [
-        west, school, *north, *east, memorial, chapel,
+        west, school, *north, *east, chapel,
         Range((399.8, 874), (398.7, 858.3), 9.5, 14, 18.6),
         Range((481, 839.6), (511, 837.2), 9.5, 14.3, 18.4, roof='dark slate'), Range((509.8, 834.5), (512.6, 866.5), 9.5, 14.3, 18),
         Range((352.4, 910), (351.2, 890.5), 8.5, 10.6, 13.8),
@@ -520,7 +520,7 @@ def build():
         volume(model, r, [f for i, f in enumerate(footprint) if i != index] + [gate])
     quad_front(model, west, -1, [f for f in footprint if f[0] is not west.shape and f[0] is not centre.shape])
     for r, signs, pitch in [(west, (1,), 5), (north[0], (1, -1), 4.6), (north[2], (1, -1), 4.6), (north[3], (1, -1), 5), (east[0], (1, -1), 6), (east[1], (1, -1), 5.4),
-                            (ranges[11], (1, -1), 5), (ranges[12], (1, -1), 6)]:
+                            (ranges[10], (1, -1), 5), (ranges[11], (1, -1), 6)]:
         blocked = [f for f in footprint if f[0] is not r.shape] + [gate]
         for sign in signs:
             dormers(model, r, sign, pitch, blocked)
@@ -532,9 +532,8 @@ def build():
     for e, n, base, top in [(483.4, 889, 13, 21.5), (481.9, 871, 13, 21.5)]:
         chimney(model, e, n, base, top, lean + math.pi / 2, 1.7)
     gatehouse(model)
-    tower(model, 474.6, 862, 4.6, 26, 'grey stone', 'stone')
     tower(model, 463.2, 941, 4.2, 21, 'dark brick', 'stone')
-    for e, n, w, d, h in [(351, 922, 11.5, 22, 10.6), (472.5, 846, 6, 28, 9.4), (495.8, 871, 5.5, 15, 11), (446, 953.5, 14, 7.5, 10.6), (366, 926, 12, 3, 9)]:
+    for e, n, w, d, h in [(351, 922, 11.5, 22, 10.6), (495.8, 871, 5.5, 15, 11), (446, 953.5, 14, 7.5, 10.6), (366, 926, 12, 3, 9)]:
         flat_block(model, e, n, w, d, h, footprint, roof='copper' if e == 446 else 'lead')
     # Vestry and bellcote of the old chapel.
     flat_block(model, 425.3, 902.4, 8, 9, 9.4, footprint, 'sandstone')
@@ -598,4 +597,7 @@ def build():
         x, z = spot(e, n)
         model.lathe('metal', x, z, [(.2, 0), (.2, .5), (.09, .7), (.07, 3.4), (.16, 3.5), (.28, 4.1), (.3, 4.15), (.08, 4.5), (0, 4.7)], 8)
     Chapel(model, spot(412, 772.75), math.radians(6.6)).build()
+    hall = Hall(model, spot(463.3, 843.5), math.radians(7.4))
+    offset = spot(475.9, 855.6) - hall.origin
+    hall.build((float(offset @ hall.u), float(offset @ hall.v)), [p(473.6, 864.2), p(481, 863.6), p(477.5, 832.4), p(469.6, 833)])
     model.save('Gabled volumes read from Environment Agency 1m LiDAR (NERC EIDC) and OpenStreetMap footprints; details from the official aerial photograph')

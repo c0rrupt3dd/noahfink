@@ -10,7 +10,7 @@ from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
-from kit import Wall, polygons, unit
+from kit import Frame, polygons, unit
 
 PALETTE = {
     'chapel': '#9a8060', 'chapel dark': '#87705a', 'chapel light': '#a88f6c', 'ashlar': '#8d795d', 'tracery': '#b39c78',
@@ -72,33 +72,7 @@ def tracery(t, y0, y1, width, rise, lights):
     return [h.intersection(inner) for h in holes]
 
 
-class Chapel:
-    def __init__(self, model, origin, angle):
-        self.model = model
-        self.origin = np.asarray(origin, float)
-        self.u = np.array([math.cos(angle), math.sin(angle)])
-        self.v = np.array([-self.u[1], self.u[0]])
-        self.angle = angle
-
-    def flat(self, u, v):
-        return self.origin + self.u * u + self.v * v
-
-    def point(self, u, v, y):
-        x, z = self.flat(u, v)
-        return (float(x), float(y), float(z))
-
-    def shape(self, points):
-        return Polygon([self.flat(*p) for p in points])
-
-    def wall(self, a, b, inside):
-        a, b, inside = self.flat(*a), self.flat(*b), self.flat(*inside)
-        along = unit(b - a)
-        out = np.array([-along[1], along[0]])
-        return Wall(self.model, a, b, out if np.dot(out, (a + b) / 2 - inside) > 0 else -out)
-
-    def panel(self, wall, material, shape, forward):
-        wall.model.fill(material, shape if hasattr(shape, 'geom_type') else Polygon(shape), lambda t, y: wall.at(t, y, forward))
-
+class Chapel(Frame):
     def chain(self, wall, material, points, forward, width):
         for a, b in zip(points, points[1:]):
             self.model.beam(material, wall.at(*a, forward), wall.at(*b, forward), width)
@@ -233,10 +207,6 @@ class Chapel:
         self.model.beam('ashlar', a, b, width, .24)
         self.model.beam('tracery', (a[0], a[1] - .16, a[2]), (b[0], b[1] - .16, b[2]), width * .7, .12)
         self.model.prism('ashlar', self.square(low[0], low[1], .62), low[2] - .5, low[2] + .16)
-
-    def square(self, u, v, size, depth=None):
-        s, d = size / 2, (depth or size) / 2
-        return self.shape([(u - s, v - d), (u + s, v - d), (u + s, v + d), (u - s, v + d)])
 
     def cross(self, u, v, y, across, size=.42):
         """Wheel cross on a small pedestal; `across` is the direction of its arms."""

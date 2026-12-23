@@ -32,6 +32,7 @@ class Model:
         self.palette = palette
         self.groups = {key: [] for key in palette}
         self.trees = []
+        self.flag = None
         self.random = random.Random(seed)
 
     def tri(self, m, a, b, c):
@@ -88,6 +89,7 @@ class Model:
         header = json.dumps({
             'id': self.name, 'precision': PRECISION, 'provenance': provenance, 'trees': self.trees,
             **({'relief': True} if self.relief else {}),
+            **({'flag': self.flag} if self.flag else {}),
             'groups': [{'name': key, 'color': self.palette[key], 'count': len(self.groups[key])} for key in order],
         }, ensure_ascii=False).encode()
         header += b' ' * (-(len(header) + 4) % 4)
@@ -183,6 +185,40 @@ class Wall:
         drop = o.get('blind', 0)
         if drop:
             self.rect('blind', t0 + .03, t1 - .03, y1 - (y1 - y0) * drop, y1, forward + .08)
+
+
+class Frame:
+    """A building placed by an origin and a turn; plan points are (u, v), u east and v south before turning."""
+
+    def __init__(self, model, origin, angle):
+        self.model = model
+        self.origin = np.asarray(origin, float)
+        self.u = np.array([math.cos(angle), math.sin(angle)])
+        self.v = np.array([-self.u[1], self.u[0]])
+        self.angle = angle
+
+    def flat(self, u, v):
+        return self.origin + self.u * u + self.v * v
+
+    def point(self, u, v, y):
+        x, z = self.flat(u, v)
+        return (float(x), float(y), float(z))
+
+    def shape(self, points):
+        return Polygon([self.flat(*p) for p in points])
+
+    def wall(self, a, b, inside):
+        a, b, inside = self.flat(*a), self.flat(*b), self.flat(*inside)
+        along = unit(b - a)
+        out = np.array([-along[1], along[0]])
+        return Wall(self.model, a, b, out if np.dot(out, (a + b) / 2 - inside) > 0 else -out)
+
+    def panel(self, wall, material, shape, forward):
+        wall.model.fill(material, shape if hasattr(shape, 'geom_type') else Polygon(shape), lambda t, y: wall.at(t, y, forward))
+
+    def square(self, u, v, size, depth=None):
+        s, d = size / 2, (depth or size) / 2
+        return self.shape([(u - s, v - d), (u + s, v - d), (u + s, v + d), (u - s, v + d)])
 
 
 def frame_of(center, angle):
