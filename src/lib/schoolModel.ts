@@ -4,12 +4,14 @@ export interface SchoolModel {
   groups: { name: string; color: string; position: Float32Array }[];
   trees: [x: number, z: number, radius: number, height: number, base?: number][];
   relief: boolean;
+  flag?: [x: number, y: number, z: number];
 }
 
 interface Header {
   precision: number;
   trees: SchoolModel["trees"];
   relief?: boolean;
+  flag?: SchoolModel["flag"];
   groups: { name: string; color: string; count: number }[];
 }
 
@@ -28,7 +30,7 @@ export async function loadSchool(id: string, signal: AbortSignal): Promise<Schoo
     offset += count * 2;
     return { name, color, position };
   });
-  return { groups, trees: header.trees, relief: header.relief ?? false };
+  return { groups, trees: header.trees, relief: header.relief ?? false, flag: header.flag };
 }
 
 export function createRandom(seed: number) {

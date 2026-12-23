@@ -13,6 +13,8 @@ const VIEWS = [
 ];
 const TURN = 0.22;
 const TRAVEL = 0.3;
+const WAVE_INTERVAL = 30;
+const DARK = 3.6;
 const LAST_LIGHT = new THREE.Vector3(-56.6, 9.15, -37.6);
 
 const { clamp, smoothstep, degToRad } = THREE.MathUtils;
@@ -108,7 +110,9 @@ export function createDayStage({ section, stage, captions, closing }: DayStageTa
     renderer.render(school.scene, camera);
   };
 
-  const render = (time: number) => {
+  let waving = false;
+  const render = (time: number, now = performance.now()) => {
+    waving = false;
     let position = 0;
     for (let border = 1; border < chapters.length; border += 1) {
       position += reducedMotion.matches
@@ -144,7 +148,12 @@ export function createDayStage({ section, stage, captions, closing }: DayStageTa
     chapters.forEach((_, index) => {
       const offset = position - index;
       if (Math.abs(offset) >= 0.98) return;
-      schools[index]?.light(day, time);
+      const school = schools[index];
+      school?.light(day, time);
+      if (school?.wave && time < DARK && !reducedMotion.matches) {
+        school.wave(now / 1000);
+        waving = true;
+      }
       drawSchool(index, offset, time, width, height);
     });
   };
@@ -152,18 +161,23 @@ export function createDayStage({ section, stage, captions, closing }: DayStageTa
   let current = readTime();
   let frame = 0;
   let last = 0;
+  let onScreen = true;
   const step = (now: number) => {
     const target = readTime();
+    if (current === target && now - last < WAVE_INTERVAL) {
+      frame = requestAnimationFrame(step);
+      return;
+    }
     const delta = Math.min((now - last) / 1000, 0.1);
     last = now;
     current = reducedMotion.matches || Math.abs(target - current) < 0.0004
       ? target : current + (target - current) * (1 - Math.exp(-delta * 6));
-    render(current);
-    frame = current === target ? 0 : requestAnimationFrame(step);
+    render(current, now);
+    frame = current === target && !(waving && onScreen) ? 0 : requestAnimationFrame(step);
   };
   const wake = () => {
     if (frame) return;
-    last = performance.now();
+    last = performance.now() - WAVE_INTERVAL;
     frame = requestAnimationFrame(step);
   };
   const onScroll = () => {
@@ -175,6 +189,11 @@ export function createDayStage({ section, stage, captions, closing }: DayStageTa
   };
   const observer = new ResizeObserver(resize);
   observer.observe(stage);
+  const visibility = new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    if (onScreen) wake();
+  });
+  visibility.observe(stage);
   window.addEventListener("scroll", onScroll, { passive: true });
 
   if (renderer) {
@@ -204,6 +223,7 @@ export function createDayStage({ section, stage, captions, closing }: DayStageTa
     abort.abort();
     cancelAnimationFrame(frame);
     observer.disconnect();
+    visibility.disconnect();
     window.removeEventListener("scroll", onScroll);
     schools.forEach((school) => school?.dispose());
     horizon.mesh.geometry.dispose();

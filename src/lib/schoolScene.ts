@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Daylight } from "./daylight";
 import { createFoliage, createRandom, type SchoolModel } from "./schoolModel";
+import { createUnionFlag } from "./unionFlag";
 
 const GROUND = new Set(["lawn", "lawn light", "paving", "asphalt"]);
 const GLASS = new Set(["glass", "glazing", "clear"]);
@@ -205,6 +206,7 @@ export function createSchoolScene(model: SchoolModel, focus: number, lastLight?:
   const reach = focus * 1.35;
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   const sun = shadowLight(reach, coarse ? 2048 : 4096, 1.6);
+  sun.shadow.autoUpdate = false;
   const ambient = new THREE.AmbientLight();
   const dome = Array.from({ length: SKY_LIGHTS }, (_, index) => {
     const height = 0.25 + (0.7 * (index + 0.5)) / SKY_LIGHTS;
@@ -217,11 +219,18 @@ export function createSchoolScene(model: SchoolModel, focus: number, lastLight?:
     return light;
   });
   scene.add(...meshes, depth, sun, ambient, ...dome);
+  const flag = model.flag && createUnionFlag(model.flag);
+  if (flag) scene.add(flag.mesh);
+  let lightTime = NaN;
 
   return {
     scene,
     focus,
+    wave: flag?.wave,
     light(day: Daylight, time: number) {
+      if (time === lightTime) return;
+      lightTime = time;
+      sun.shadow.needsUpdate = true;
       glow.value.copy(day.glow).multiplyScalar(day.glowPower);
       sun.position.copy(day.direction).setLength(reach * 2);
       sun.color.copy(day.sun);
@@ -245,6 +254,7 @@ export function createSchoolScene(model: SchoolModel, focus: number, lastLight?:
         mesh.material.dispose();
       }
       depth.material.dispose();
+      flag?.dispose();
       for (const light of [sun, ...dome]) light.dispose();
     },
   };
