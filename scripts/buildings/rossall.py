@@ -2,19 +2,21 @@
 import math
 
 import numpy as np
-from shapely.geometry import Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
 from kit import Model, Wall, disc, path, rectangle, unit
+from rossall_chapel import PALETTE as CHAPEL_PALETTE, Chapel
 
 PALETTE = {
     'brick': '#a0613f', 'dark brick': '#7d4a36', 'stone': '#d2b988', 'grey stone': '#a5a097', 'sandstone': '#ad9672',
     'slate': '#77736b', 'dark slate': '#4c4b4c', 'lead': '#8c9290', 'copper': '#67896f', 'metal': '#5d6062',
     'frame': '#e3ddcd', 'blind': '#d9d2c1', 'pot': '#b0674a', 'lawn': '#5f6349', 'lawn light': '#6d7152',
     'asphalt': '#77736d', 'paving': '#98917f', 'trunk': '#4b4038', 'leaf': '#4f6a35', 'glazing': '#22262b', 'glass': '#22262b', 'door': '#2f3a4c', 'cream': '#e4dcc8', 'iron': '#6b4a36', 'post red': '#a32a22',
+    **CHAPEL_PALETTE,
 }
 GROUND = 5.5
-ORIGIN = (440, 893)
+ORIGIN = (440, 864)
 
 
 def spot(east, north):
@@ -54,7 +56,7 @@ def lancets(model, length, eave, style):
         wide = .85 if i % 4 != 2 else .6
         for level in range(storeys):
             y = storey * level + .95
-            h = storey - 1.35
+            h = min(storey - 1.35, style.get('tall', 9))
             yield {'box': (t - wide, t + wide, y, y + h), 'frame': 'frame', 'width': .1, 'depth': .28,
                    'mullions': (.5,), 'transoms': (.62,), 'blind': model.random.choice([0, 0, 0, 0, .3, .5]),
                    'reveal': style['trim']}
@@ -544,6 +546,16 @@ def build():
         model.quad('stone', (x - .5, 13.5, z + side * 1.2), (x + .5, 13.5, z + side * 1.2), (x + .5, 14.9, z), (x - .5, 14.9, z))
         model.tri('stone', (x + side * .5, 13.5, z - 1.2), (x + side * .5, 13.5, z + 1.2), (x + side * .5, 14.9, z))
     model.lathe('metal', x, z, [(.45, 11.5), (.35, 11.9), (.2, 12.4), (0, 12.6)], 10)
+    # Brick range and changing rooms that adjoin the main chapel.
+    low = {'tall': 1.8, 'pitch': 4.2}
+    annex = [Range((391.1, 821.5), (390, 804), 9.5, 13, 15.9), Range((390.5, 804), (389.8, 791.5), 7, 12.9, 15), Range((388.2, 792), (387.4, 783), 9.5, 9.8, 12.1, **low),
+             Range((375, 787.5), (384, 786.8), 8, 10.2, 11.8, **low), Range((386.2, 784), (385.7, 770), 6.5, 10.2, 12.1, **low), Range((378, 765.6), (395, 764.8), 10.5, 10.3, 12.9, **low),
+             Range((390, 806.5), (395.8, 806.1), 5, 13, 15.6)]
+    solid = [(r.shape, r.eave) for r in annex]
+    for index, r in enumerate(annex):
+        volume(model, r, [s for i, s in enumerate(solid) if i != index])
+    for e, n in [(391, 819), (390.4, 808.5), (390.2, 799), (389.9, 793)]:
+        chimney(model, e, n, 14, 18, lean, 1.7)
     # Grounds: quadrangle lawns, drives and the field beyond.
     p = lambda e, n: tuple(spot(e, n))
     lawns = [Polygon([p(411, 916), (p(463, 912)), p(460, 884), p(409, 888)]), Polygon([p(388.5, 936), p(402, 935), p(397, 879), p(384.5, 880)]),
@@ -556,10 +568,12 @@ def build():
     lawn = unary_union(lawns)
     walks = unary_union([path([p(424, 896), p(411, 897)], 2), path([p(383, 920.8), p(402, 919.3)], 1.7), path([p(381, 897.8), p(400, 896.3)], 1.7)]).intersection(lawn)
     court = Polygon([p(340, 962), p(548, 948), p(560, 826), p(503, 826), p(452, 815), p(404, 818), p(402, 856), p(340, 858)])
+    drive = path([p(451, 813), p(434, 803), p(434.5, 797), p(442.5, 781), p(443.5, 774), p(443, 762), p(439, 748), p(424, 722)], 3.4)
+    court = unary_union([court, drive, Polygon([p(396, 822), p(402, 823), p(410, 819), p(453, 816), p(434, 800), p(431, 788), p(419, 786.5), p(405, 788.5), p(394, 789.5)])])
     model.flat('asphalt', court.difference(lawn), .02)
     model.flat('paving', walks, .05)
     model.flat('lawn light', unary_union(stripes).difference(walks), .03)
-    model.flat('lawn', unary_union([lawn, disc(180).difference(court)]).difference(unary_union(stripes)), .02)
+    model.flat('lawn', unary_union([lawn, disc(200).difference(court)]).difference(unary_union(stripes)), .02)
     for shape in lawns[:4]:
         ring = list(shape.exterior.coords)
         for a, b in zip(ring, ring[1:]):
@@ -576,4 +590,12 @@ def build():
     for i in (0, 1, 2, 3, 4, 5, 7, 8):
         x, z = spot(386.5 - i * .5 + model.random.uniform(-.4, .4), 936 - i * 6.2)
         model.tree(x, z, model.random.uniform(.7, 1.2), 1.4)
+    edge = LineString([p(452, 809), p(438, 801), p(438.3, 797), p(446, 781), p(447, 774), p(446.4, 762), p(443, 750)])
+    for i in range(int(edge.length / 2.4) + 1):
+        post = edge.interpolate(i * 2.4)
+        model.lathe('cream', post.x, post.y, [(.13, 0), (.13, .75), (.08, .86), (0, .88)], 6)
+    for e, n in [(447.5, 803), (400, 815)]:
+        x, z = spot(e, n)
+        model.lathe('metal', x, z, [(.2, 0), (.2, .5), (.09, .7), (.07, 3.4), (.16, 3.5), (.28, 4.1), (.3, 4.15), (.08, 4.5), (0, 4.7)], 8)
+    Chapel(model, spot(412, 772.75), math.radians(6.6)).build()
     model.save('Gabled volumes read from Environment Agency 1m LiDAR (NERC EIDC) and OpenStreetMap footprints; details from the official aerial photograph')

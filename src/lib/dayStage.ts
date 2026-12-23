@@ -9,11 +9,11 @@ import { createSchoolScene, type SchoolScene } from "./schoolScene";
 const VIEWS = [
   { angle: -0.1, height: 0.42, focus: 53 },
   { angle: -0.6, height: 0.46, focus: 47 },
-  { angle: 1.3, height: 0.4, focus: 78 },
+  { angle: 0.88, height: 0.4, focus: 108 },
 ];
 const TURN = 0.22;
 const TRAVEL = 0.3;
-const LAST_LIGHT = new THREE.Vector3(-56.6, 9.15, -8.6);
+const LAST_LIGHT = new THREE.Vector3(-56.6, 9.15, -37.6);
 
 const { clamp, smoothstep, degToRad } = THREE.MathUtils;
 
